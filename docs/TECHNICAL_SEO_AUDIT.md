@@ -1,9 +1,9 @@
 # 技术 SEO 审计
 
-> 由 `scripts/make-docs.mjs` 根据 `reports/audit.json`（2026-12-17T14:31:27.284Z）自动生成。审计脚本：`scripts/audit.mjs`。
+> 由 `scripts/make-docs.mjs` 根据 `reports/audit.json`（2026-12-17T14:42:07.007Z）自动生成。审计脚本：`scripts/audit.mjs`。
 > 检查对象：`dist/` 构建产物 90 个页面（可索引 89 个）与 `src/content/` 源文件。
 
-**汇总：PASS 51 · FAIL 0 · WARNING 0 · PENDING 5**
+**汇总：PASS 52 · FAIL 0 · WARNING 0 · PENDING 5**
 
 状态含义：PASS 已执行且通过；FAIL 已执行但有问题；WARNING 有潜在风险；PENDING 缺少资料、权限或外部数据，尚未验证。
 
@@ -106,6 +106,7 @@
 | G01 | 品牌页字段与导入的资料原文一致，推广链接与资料一致 | **PASS** | 34 家品牌，20 个品牌页 |
 | G02 | 首页与品牌页面不出现优惠码与内部审核用语 | **PASS** | 无 |
 | G03 | 首页与机场栏目不含排行榜、名次与评分 | **PASS** | 无 |
+| G05 | README 的站内链接有效，推广链接与资料一致并有推广说明 | **PASS** | 57 条站内链接，5 条推广链接 |
 | G04 | 品牌事实是否为当前有效 | **PENDING** | 资料原始日期 2026-12-09，本次未逐家在官网核实价格、协议与订阅政策 |
 
 ## H. 需上线后验证

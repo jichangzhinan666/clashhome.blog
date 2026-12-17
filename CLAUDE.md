@@ -9,6 +9,7 @@ Astro 7 静态站，简体中文，目标搜索引擎 Bing。定位：**Clash �
 - **品牌数据唯一来源**：`source/brands-*.md` → `npm run import` → `src/data/brands.json`（生成文件，不手改）。只用与 Clash 相关的字段；不发布优惠码、测速、营销描述；不计算“最低价”。
 - **品牌页**只给有协议字段的品牌生成（`hasDetail`）。不要为了页面数量放开。
 - **推广链接**只走 `src/components/AffLink.astro`，只出现在 `/airports/` 和首页底部的“推荐机场”区块（站长 2026-12-17 要求加入首页）。其他栏目的正文不放。关联品牌在 `src/lib/site.ts` 的 `AFFILIATED_SLUGS`。
+- **README.md** 是 GitHub 仓库首页，面向读者：只放 Clash 内容和站长指定的少数几家推荐机场（含推广链接与推广说明，站长 2026-12-17 要求）。开发说明在 `docs/DEVELOPMENT.md`。README 的推广链接必须与 `brands.json` 一致，审计 G05 检查。
 - **首页“推荐机场”**指本站推广合作的品牌，全部来自 `brands.json`，按资料编号排列；不写名次、评分、测速，区块内必须有推广说明并链接披露页。
 - **内容**放在 `src/content/{errors,config,guides,clients}/*.md`，frontmatter 见写作规范第 5 节。新增页面后把 URL 补进规范第 6 节。
 - **审计状态**只用 PASS / FAIL / WARNING / PENDING / N/A，没执行的检查不写 PASS。

@@ -246,6 +246,23 @@ judge('A13', 'Open Graph 基本标签（title/description/url/image）', pages.f
   judge('G02', '首页与品牌页面不出现优惠码与内部审核用语', leak.filter((u) => { const t = byUrl.get(u).text; return /待复核|内部审核/.test(t) || /优惠码\s*[:：]?\s*[A-Za-z0-9]{3,}/.test(t); }), '无');
   const rank = pages.filter((p) => isBrandArea(p.url) && /排行榜|第一名|综合评分|\d(\.\d)?\s*分(?![钟类])/.test(p.text)).map((p) => p.url);
   judge('G03', '首页与机场栏目不含排行榜、名次与评分', rank, '无');
+  {
+    // README 是 GitHub 仓库首页：站内链接必须对应已构建页面，推广链接必须与资料一致并带推广说明。
+    const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+    const affUrls = new Set(data.brands.map((b) => b.affUrl));
+    const affHostSet = new Set(data.brands.map((b) => new URL(b.affUrl).host));
+    const rbad = [];
+    let nSite = 0, nAff = 0;
+    for (const m of readme.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)) {
+      const u = new URL(m[1]);
+      if (u.host === 'clashhome.blog') { nSite++; if (!byUrl.has(u.pathname)) rbad.push(`README 链接指向不存在的页面：${u.pathname}`); }
+      else if (affHostSet.has(u.host)) { nAff++; if (!affUrls.has(m[1])) rbad.push(`README 推广链接与资料不一致：${m[1]}`); }
+      else rbad.push(`README 含白名单外的站外链接：${m[1]}`);
+    }
+    if (nAff > 0 && !/推广链接/.test(readme)) rbad.push('README 含推广链接但没有推广说明');
+    if (/优惠码|排行榜|第一名|综合评分/.test(readme)) rbad.push('README 含优惠码或排名用语');
+    judge('G05', 'README 的站内链接有效，推广链接与资料一致并有推广说明', rbad, `${nSite} 条站内链接，${nAff} 条推广链接`);
+  }
   add('G04', '品牌事实是否为当前有效', 'PENDING', `资料原始日期 ${data.sourceDate}，本次未逐家在官网核实价格、协议与订阅政策`);
 }
 
