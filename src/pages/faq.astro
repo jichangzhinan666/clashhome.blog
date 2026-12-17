@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import AuthorCard from '../components/AuthorCard.astro';
+import { abs } from '../lib/site';
+
+interface QA { q: string; a: string; href: string; more: string }
+const groups: { name: string; items: QA[] }[] = [
+  {
+    name: '入门',
+    items: [
+      { q: 'Clash 是什么软件？', a: 'Clash 是一类基于规则分流的开源代理工具的统称，由内核、图形客户端、订阅配置三层组成。它负责“按规则把流量交给合适的节点”，本身不提供节点。', href: '/guides/what-is-clash/', more: 'Clash 是什么' },
+      { q: 'Clash 怎么用？', a: '五步：选一个仍在维护的客户端并从项目 GitHub 安装；导入订阅；在代理组里选节点；打开系统代理或 TUN；访问一个需要代理的网站验证。每一步怎样算成功，指南里有说明。', href: '/guides/how-to-use-clash/', more: 'Clash 怎么用' },
+      { q: 'Clash 官网是哪个？', a: '没有统一的官网。原版 Clash 内核的仓库已经不存在，各客户端的官方发布地址是各自的 GitHub 仓库。自称“Clash 官网”“中文官网”的下载站都不是项目方。', href: '/guides/clash-official-website/', more: 'Clash 官网是哪个' },
+      { q: 'Clash 哪个版本好用？', a: '没有适合所有人的答案，先看平台再看需求。原则是只选仍在维护、使用 mihomo 内核的客户端，不要新装已经停更的 Clash for Windows。', href: '/guides/choose-client/', more: '按平台选客户端' },
+      { q: 'Clash 是免费的吗？', a: '主流的 Clash 客户端和 mihomo 内核是开源软件，可以免费使用。需要付费的是节点服务，也就是机场订阅；iOS 上的部分客户端是付费应用。', href: '/clients/', more: '客户端现状' },
+    ],
+  },
+  {
+    name: '订阅与配置文件',
+    items: [
+      { q: 'Clash 订阅链接是什么？从哪里来？', a: '订阅链接是服务商提供的一个网址，客户端访问它就能下载到包含节点和规则的配置文件。它由你购买的机场提供，Clash 项目本身不发放任何订阅。', href: '/airports/', more: '机场 Clash 订阅对照' },
+      { q: '订阅导入失败怎么办？', a: '先确认链接完整、是 Clash 格式；再判断是网络拉不到，还是拉到的内容不是 YAML。按“链接、网络、格式”三步排查即可定位。', href: '/errors/subscription-import-failed/', more: '订阅导入失败' },
+      { q: '提示“无法切换到此配置文件”是什么原因？', a: '这是外层提示，真正的原因在它后面的英文里，常见的是 YAML 格式错误、内核不支持某个协议、代理组引用了不存在的节点。', href: '/errors/cannot-switch-profile/', more: '无法切换到此配置文件' },
+      { q: '更新订阅后，我自己加的规则没了？', a: '因为订阅更新会重新下载整份配置。自定义内容应该写在客户端的覆写里，这样每次更新后都会自动叠加回去。', href: '/guides/keep-custom-rules/', more: '保留自己的规则' },
+      { q: '网上的免费订阅、免费节点能用吗？', a: '不建议。来源不明的节点运营者可以看到你的连接去向，未加密的流量还可能被篡改；订阅文件本身也可能夹带可疑的 DNS 或规则。', href: '/guides/free-subscription-risk/', more: '免费订阅的风险' },
+    ],
+  },
+  {
+    name: '连接问题',
+    items: [
+      { q: '节点全部超时是被封了吗？', a: '不一定。先排除系统时间不准、订阅过期、本地网络或安全软件拦截、延迟测试地址不通这几种情况，它们都会让所有节点显示超时。', href: '/errors/all-nodes-timeout/', more: '节点全部超时' },
+      { q: '延迟正常，但网页打不开？', a: '说明节点是通的，问题出在流量没有进入 Clash：系统代理没生效、浏览器装了别的代理扩展，或者模式选成了直连。', href: '/errors/connected-but-no-internet/', more: '开了代理却连不上网' },
+      { q: '关掉 Clash 之后反而上不了网？', a: '这是系统代理设置残留：系统仍把流量发往已经关闭的本地端口。到系统的代理设置里把代理关掉即可恢复。', href: '/errors/no-internet-after-exit/', more: '退出后无法上网' },
+      { q: '其他网站都正常，只有 ChatGPT 或 Google 打不开？', a: '常见原因是规则把这个域名判成了直连、所选节点的地区不被该服务支持，或者浏览器的安全 DNS、QUIC 绕过了代理。', href: '/errors/google-chatgpt-not-working/', more: '连不上 Google / ChatGPT' },
+    ],
+  },
+  {
+    name: '模式与设置',
+    items: [
+      { q: '规则模式和全局模式有什么区别？', a: '规则模式按规则判断每个连接走代理还是直连；全局模式不看规则，全部走选中的节点。日常用规则模式，全局模式适合临时排查。', href: '/guides/rule-global-direct/', more: '三种模式的区别' },
+      { q: 'TUN 模式要不要开？', a: '只用浏览器的话不需要，系统代理就够了。游戏、命令行工具等不读取系统代理的程序需要走代理时，才需要 TUN。', href: '/guides/tun-mode/', more: 'TUN 模式是什么' },
+      { q: 'DNS 覆写要开吗？', a: '订阅自带完整的 dns 段时通常保持默认即可；订阅没有 dns 段，或者要用 TUN 却解析异常时，再考虑开启。', href: '/guides/dns-override/', more: 'DNS 覆写要不要开' },
+      { q: '怎么让手机、游戏机用电脑上的 Clash？', a: '在电脑端打开“允许局域网连接”，然后在另一台设备的 Wi-Fi 代理设置里填电脑的局域网 IP 和 Clash 的端口。只在可信的家庭网络里这样做。', href: '/guides/lan-sharing/', more: '局域网共享代理' },
+    ],
+  },
+];
+const all = groups.flatMap((g) => g.items);
+const crumbs = [{ name: '常见问题', href: '/faq/' }];
+const jsonld = [{ '@type': 'FAQPage', '@id': abs('/faq/#faq'), mainEntity: all.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }];
+---
+<Base title="Clash 常见问题：新手最常问的 18 个问题" description="Clash 常见问题解答：Clash 是什么、怎么用、官网是哪个、订阅导入失败、无法切换配置文件、节点全部超时、规则与全局的区别、TUN 模式和 DNS 覆写要不要开，每个回答都附详细页面。" path="/faq/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 常见问题" sub={`${all.length} 个新手最常问的问题，先给简短回答，再指向讲透它的那一页。`} crumbs={crumbs} />
+  <div class="wrap doc single">
+    <article>
+      {groups.map((g) => (
+        <section style="margin-bottom:40px" aria-label={g.name}>
+          <h2 style="font-size:24px;margin-bottom:14px">{g.name}</h2>
+          {g.items.map((f) => (
+            <div class="qa">
+              <h3>{f.q}</h3>
+              <p>{f.a} <a href={f.href}>{f.more} →</a></p>
+            </div>
+          ))}
+        </section>
+      ))}
+      <p class="note">没找到你的问题？带着报错原文去 <a href="/errors/">排错库</a> 搜；遇到看不懂的名词查 <a href="/glossary/">术语表</a>。</p>
+      <AuthorCard />
+    </article>
+  </div>
+</Base>
+
+<style>
+  .qa { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
+  .qa h3 { font-size: 17.5px; margin-bottom: 6px; }
+  .qa p { margin: 0; color: #3a4052; }
+</style>

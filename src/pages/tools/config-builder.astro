@@ -1,0 +1,146 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Faq from '../../components/Faq.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { SITE, abs } from '../../lib/site';
+
+const crumbs = [
+  { name: '工具', href: '/tools/' },
+  { name: '配置片段生成器', href: '/tools/config-builder/' },
+];
+const faq = [
+  { q: '生成的内容可以直接当完整配置用吗？', a: '不可以。这里生成的是通用字段、DNS、TUN、嗅探和自定义规则这几段，不包含节点和代理组。节点信息来自你的订阅，把生成的片段放进客户端的覆写（扩展配置）里，与订阅合并后才是完整配置。' },
+  { q: '为什么要用覆写，而不是直接改订阅文件？', a: '订阅每次更新都会重新下载整份文件，直接改的内容会被覆盖。覆写是客户端在订阅之上叠加的一层，更新订阅后依然生效。' },
+  { q: '生成的 DNS 服务器能换吗？', a: '可以。默认填的是国内常见的公共 DNS，只是示例。你可以换成自己信任的 DNS，但 default-nameserver 必须填 IP 形式的地址，因为它负责解析其他 DNS 服务器的域名。' },
+  { q: '各个客户端的覆写语法一样吗？', a: '不完全一样。通用字段、dns、tun、sniffer 这类整段覆盖的写法基本通用；向 rules 前面追加规则的写法各客户端有差别，需要对照你所用客户端的说明。' },
+];
+const jsonld = [
+  { '@type': 'WebApplication', name: 'Clash 配置片段生成器', url: abs('/tools/config-builder/'), applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: 'zh-CN', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' }, author: { '@type': 'Person', name: SITE.author.name } },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title="Clash 配置文件生成器：DNS、TUN、端口与规则片段" description="勾选需要的功能，生成带中文注释的 Clash（mihomo 内核）配置片段：mixed-port、allow-lan、DNS fake-ip、TUN、域名嗅探和自定义直连规则，可直接用于客户端覆写。不含节点，浏览器本地生成。" path="/tools/config-builder/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 配置片段生成器" sub="勾选你需要的功能，生成带逐行中文注释的 YAML 片段：端口、局域网、DNS、TUN、嗅探和自定义规则。不含节点信息，适合放进客户端的覆写里。" crumbs={crumbs} />
+
+  <div class="wrap section" style="padding-top:36px">
+    <div class="grid g2" style="align-items:start">
+      <section class="tool" aria-label="选项" id="opts">
+        <div class="row">
+          <div class="field"><label for="o-port">混合端口 mixed-port</label><input id="o-port" type="number" min="1024" max="65535" value="7890" /></div>
+          <div class="field"><label for="o-mode">运行模式 mode</label><select id="o-mode"><option value="rule">rule（规则）</option><option value="global">global（全局）</option><option value="direct">direct（直连）</option></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="o-log">日志等级 log-level</label><select id="o-log"><option value="info">info</option><option value="warning">warning</option><option value="error">error</option><option value="debug">debug（排错时用）</option><option value="silent">silent</option></select></div>
+          <div class="field"><label for="o-secret">面板密钥 secret（可选）</label><input id="o-secret" type="text" placeholder="开启外部控制时建议填写" autocomplete="off" /></div>
+        </div>
+        <label class="check"><input id="o-lan" type="checkbox" /> 允许局域网设备连接（allow-lan）</label>
+        <label class="check"><input id="o-ipv6" type="checkbox" /> 启用 IPv6</label>
+        <label class="check"><input id="o-ctl" type="checkbox" /> 开启外部控制（external-controller，仅本机）</label>
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+        <label class="check"><input id="o-dns" type="checkbox" checked /> 生成 DNS 段</label>
+        <div class="field"><label for="o-dnsmode">DNS 模式 enhanced-mode</label><select id="o-dnsmode"><option value="fake-ip">fake-ip（常用，配合 TUN）</option><option value="redir-host">redir-host（返回真实 IP）</option></select></div>
+        <label class="check"><input id="o-tun" type="checkbox" /> 生成 TUN 段（虚拟网卡）</label>
+        <div class="field"><label for="o-stack">TUN 协议栈 stack</label><select id="o-stack"><option value="mixed">mixed</option><option value="system">system</option><option value="gvisor">gvisor</option></select></div>
+        <label class="check"><input id="o-sniff" type="checkbox" /> 生成域名嗅探 sniffer 段</label>
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+        <div class="field"><label for="o-direct">想强制直连的域名（每行一个，可选）</label><textarea id="o-direct" style="min-height:90px" placeholder="example.com&#10;intranet.example.org" spellcheck="false"></textarea></div>
+        <div class="field"><label for="o-proxy">想强制走代理的域名（每行一个，可选）</label><textarea id="o-proxy" style="min-height:90px" placeholder="example.net" spellcheck="false"></textarea></div>
+        <div class="field"><label for="o-group">代理策略组名称（要和订阅里的代理组名一致）</label><input id="o-group" type="text" value="节点选择" /></div>
+      </section>
+
+      <section aria-label="生成结果" class="sticky-col">
+        <pre class="codeout" id="yaml" tabindex="0" aria-label="生成的 YAML"></pre>
+        <div class="cta" style="margin-top:12px"><button class="btn btn-primary" id="copy" type="button">复制片段</button><span class="hint" id="copied" aria-live="polite"></span></div>
+        <div id="rules-box" hidden style="margin-top:18px">
+          <p class="hint" style="margin-bottom:8px"><strong>自定义规则（单独存放）：</strong>这几行要插到订阅规则的<strong>前面</strong>才会生效。不要直接写在覆写的 <code>rules:</code> 下面，那样会把订阅规则整体替换掉。请按所用客户端的“前置规则（prepend）”语法添加。</p>
+          <pre class="codeout" id="rules-out" tabindex="0" aria-label="生成的规则"></pre>
+          <div class="cta" style="margin-top:12px"><button class="btn btn-light" id="copy-rules" type="button">复制规则</button></div>
+        </div>
+        <p class="hint">生成过程在浏览器本地完成。片段依据 mihomo 内核的字段编写，粘贴前请确认你的客户端使用的是 mihomo 内核。</p>
+      </section>
+    </div>
+
+    <section class="prose" style="margin-top:44px">
+      <h2>生成的片段怎么用</h2>
+      <ol>
+        <li>打开客户端里的覆写 / 扩展配置功能（不同客户端名称不同，原理见 <a href="/config/override/">覆写</a>）。</li>
+        <li>把生成的 YAML 粘进去并保存，重新载入配置。</li>
+        <li>到日志页确认没有报错；若提示无法切换配置，按 <a href="/errors/cannot-switch-profile/">无法切换到此配置文件</a> 排查，多半是缩进被改坏了。</li>
+      </ol>
+      <h2>每个选项对应手册的哪一页</h2>
+      <ul>
+        <li>端口、局域网、模式、日志、外部控制：<a href="/config/general/">通用字段</a>。局域网共享的完整做法见 <a href="/guides/lan-sharing/">局域网共享代理</a>。</li>
+        <li>DNS 模式与服务器：<a href="/config/dns/">DNS</a>；要不要开客户端里的 DNS 覆写见 <a href="/guides/dns-override/">DNS 覆写要不要开</a>。</li>
+        <li>TUN 与协议栈：<a href="/config/tun/">TUN</a>；它和系统代理的区别见 <a href="/guides/tun-mode/">TUN 模式是什么</a>。</li>
+        <li>域名嗅探：<a href="/config/sniffer/">sniffer</a>。</li>
+        <li>自定义规则：<a href="/config/rules/">规则</a>，写完可以用 <a href="/tools/rule-match/">规则命中模拟器</a> 验证顺序。</li>
+      </ul>
+      <h2>几个容易踩的地方</h2>
+      <ul>
+        <li><strong>allow-lan 只在可信网络开。</strong>开启后同一局域网的设备都能使用你的代理端口，公共 Wi-Fi 下务必关闭。</li>
+        <li><strong>开了外部控制就设置 secret。</strong>本工具只生成监听本机的地址；如果你改成对局域网开放，没有密钥等于把控制权交给同网段的任何人。</li>
+        <li><strong>TUN 需要权限。</strong>桌面端要管理员权限或安装服务模式，否则开关会自动弹回，见 <a href="/errors/tun-no-internet/">TUN 模式无法上网</a>。</li>
+        <li><strong>自定义规则里的策略组名必须存在。</strong>名字和订阅里的代理组对不上，内核会拒绝加载整份配置。</li>
+      </ul>
+    </section>
+
+    <Faq items={faq} heading="关于配置片段" />
+    <AuthorCard />
+  </div>
+
+  <script>
+    const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
+    const lines = (id: string) => ($(id) as unknown as HTMLTextAreaElement).value.split(/\r?\n/).map((s) => s.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/\/.*$/, '')).filter((s) => /^[a-z0-9.-]+\.[a-z0-9-]+$/.test(s));
+
+    function build() {
+      const port = Math.min(65535, Math.max(1024, Number($('o-port').value) || 7890));
+      const y: string[] = [];
+      y.push('# —— 通用字段 ——');
+      y.push(`mixed-port: ${port}            # HTTP 与 SOCKS5 共用的本地代理端口`);
+      y.push(`allow-lan: ${$('o-lan').checked}             # 是否允许局域网内其他设备使用本机代理`);
+      if ($('o-lan').checked) y.push(`bind-address: "*"           # 监听所有网卡；只在可信网络中开启`);
+      y.push(`mode: ${($('o-mode') as unknown as HTMLSelectElement).value}                  # rule 规则 / global 全局 / direct 直连`);
+      y.push(`log-level: ${($('o-log') as unknown as HTMLSelectElement).value}             # 排错时临时改成 debug`);
+      y.push(`ipv6: ${$('o-ipv6').checked}                 # 网络不支持 IPv6 时保持 false`);
+      if ($('o-ctl').checked) {
+        y.push(`external-controller: 127.0.0.1:9090   # 供面板与客户端控制内核，仅本机可访问`);
+        const sec = $('o-secret').value.trim().replace(/"/g, '');
+        if (sec) y.push(`secret: "${sec}"            # 访问外部控制接口的密钥`);
+      }
+      if ($('o-dns').checked) {
+        const mode = ($('o-dnsmode') as unknown as HTMLSelectElement).value;
+        y.push('', '# —— DNS ——', 'dns:', '  enable: true', `  ipv6: ${$('o-ipv6').checked}`, `  enhanced-mode: ${mode}     # fake-ip 返回占位 IP；redir-host 返回真实 IP`);
+        if (mode === 'fake-ip') y.push('  fake-ip-range: 198.18.0.1/16', '  fake-ip-filter:             # 这些域名不使用 fake-ip，返回真实 IP', '    - "*.lan"', '    - "+.local"', '    - "+.msftconnecttest.com"', '    - "+.msftncsi.com"');
+        y.push('  default-nameserver:         # 只用来解析下面 DNS 服务器自身的域名，必须是 IP', '    - 223.5.5.5', '    - 119.29.29.29', '  nameserver:                 # 默认使用的上游 DNS，可换成你信任的服务', '    - https://dns.alidns.com/dns-query', '    - https://doh.pub/dns-query', '  proxy-server-nameserver:    # 专门解析节点服务器域名，避免解析环路', '    - https://dns.alidns.com/dns-query', '    - https://doh.pub/dns-query');
+      }
+      if ($('o-tun').checked) {
+        y.push('', '# —— TUN（虚拟网卡）——', 'tun:', '  enable: true', `  stack: ${($('o-stack') as unknown as HTMLSelectElement).value}                # system / gvisor / mixed`, '  auto-route: true            # 自动添加路由，把流量引入虚拟网卡', '  auto-detect-interface: true # 自动识别出口网卡，避免流量回环', '  dns-hijack:                 # 接管 DNS 请求，交给上面的 dns 段处理', '    - any:53', '    - tcp://any:53');
+        if (!$('o-dns').checked) y.push('# 提醒：TUN 需要配合 dns 段使用，请同时勾选“生成 DNS 段”或确认订阅里已有 dns 配置');
+      }
+      if ($('o-sniff').checked) {
+        y.push('', '# —— 域名嗅探 ——', 'sniffer:', '  enable: true', '  sniff:', '    HTTP:', '      ports: [80, 8080-8880]', '      override-destination: true', '    TLS:', '      ports: [443, 8443]', '    QUIC:', '      ports: [443, 8443]');
+      }
+      const direct = lines('o-direct');
+      const proxy = lines('o-proxy');
+      const group = $('o-group').value.trim() || '节点选择';
+      const r = [...direct.map((d) => `- DOMAIN-SUFFIX,${d},DIRECT`), ...proxy.map((d) => `- DOMAIN-SUFFIX,${d},${group}`)];
+      $<HTMLElement>('rules-box').hidden = r.length === 0;
+      $<HTMLPreElement>('rules-out').textContent = r.join('\n');
+      $<HTMLPreElement>('yaml').textContent = y.join('\n');
+    }
+    $<HTMLButtonElement>('copy-rules').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($<HTMLPreElement>('rules-out').textContent || ''); $<HTMLElement>('copied').textContent = '规则已复制'; }
+      catch { $<HTMLElement>('copied').textContent = '复制失败，请手动选中复制'; }
+      setTimeout(() => ($<HTMLElement>('copied').textContent = ''), 2500);
+    });
+    $<HTMLElement>('opts').addEventListener('input', build);
+    $<HTMLButtonElement>('copy').addEventListener('click', async () => {
+      const text = $<HTMLPreElement>('yaml').textContent || '';
+      try { await navigator.clipboard.writeText(text); $<HTMLElement>('copied').textContent = '已复制'; }
+      catch { $<HTMLElement>('copied').textContent = '复制失败，请手动选中复制'; }
+      setTimeout(() => ($<HTMLElement>('copied').textContent = ''), 2500);
+    });
+    build();
+  </script>
+</Base>

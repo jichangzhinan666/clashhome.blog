@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { bySection } from '../../lib/content';
+import { abs } from '../../lib/site';
+
+const all = bySection('guides');
+const pick = (slugs: string[]) => slugs.map((s) => all.find((e) => e.slug === s)).filter(Boolean) as typeof all;
+const groups = [
+  { name: '先弄懂是什么', note: '第一次接触 Clash，从这里开始。', items: pick(['what-is-clash', 'how-to-use-clash', 'choose-client', 'clash-official-website']) },
+  { name: '模式与接管方式', note: '规则、全局、系统代理、TUN、DNS，这几个开关到底各管什么。', items: pick(['rule-global-direct', 'tun-mode', 'dns-override', 'lan-sharing']) },
+  { name: '订阅与自定义', note: '订阅从哪来、怎么改、哪些来源不能碰。', items: pick(['subscription-convert', 'keep-custom-rules', 'free-subscription-risk']) },
+  { name: '平台与对比', note: '', items: pick(['ios-clash', 'clash-vs-v2rayn']) },
+];
+const grouped = new Set(groups.flatMap((g) => g.items.map((e) => e.slug)));
+const rest = all.filter((e) => !grouped.has(e.slug));
+if (rest.length) groups.push({ name: '更多', note: '', items: rest });
+
+const crumbs = [{ name: '指南', href: '/guides/' }];
+const jsonld = [
+  { '@type': 'CollectionPage', name: 'Clash 指南', url: abs('/guides/'), description: 'Clash 概念、上手流程、模式区别与订阅相关的原创指南。', inLanguage: 'zh-CN' },
+  { '@type': 'ItemList', itemListElement: all.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.fm.title, url: abs(e.url) })) },
+];
+---
+<Base title="Clash 使用教程与指南：从是什么到怎么用" description={`Clash之家的 ${all.length} 篇原创指南：Clash 是什么、第一次怎么用、各平台选哪个客户端、规则与全局的区别、TUN 模式、DNS 覆写、订阅转换、保留自定义规则、局域网共享等。`} path="/guides/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 指南：把概念讲清楚，再动手" sub="这里不放“一键教程”。每篇先讲这件事的原理和判断方法，再给步骤，这样换了客户端、换了版本也照样用得上。" crumbs={crumbs} />
+  <div class="wrap section" style="padding-top:36px">
+    {groups.map((g) => (
+      <section style="margin-bottom:44px" aria-label={g.name}>
+        <div class="section-head"><div><h2>{g.name}</h2>{g.note && <p>{g.note}</p>}</div></div>
+        <div class="grid g2">
+          {g.items.map((e) => (
+            <a class="card" href={e.url}>
+              <h3>{e.fm.title}</h3>
+              <p>{e.fm.description}</p>
+              <span class="meta">更新于 {e.fm.updated}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+    <p class="note">遇到具体报错，直接去 <a href="/errors/">排错库</a> 贴报错原文更快；想查某个配置字段，去 <a href="/config/">配置手册</a>。</p>
+  </div>
+</Base>

@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { SITE, abs } from '../lib/site';
+import { ENTRIES } from '../lib/content';
+
+const crumbs = [{ name: '关于', href: '/about/' }];
+const jsonld = [
+  {
+    '@type': 'AboutPage',
+    name: `关于${SITE.name}与作者${SITE.author.name}`,
+    url: abs('/about/'),
+    inLanguage: 'zh-CN',
+    mainEntity: {
+      '@type': 'Person',
+      name: SITE.author.name,
+      description: '网络连接技术研究爱好者，机场与 VPN 长期观察者，网络资讯分享者。',
+      url: abs('/about/'),
+      knowsAbout: ['Clash', 'mihomo', '网络代理工具', '机场服务', 'VPN', '客户端生态'],
+    },
+  },
+];
+---
+<Base title="关于 Clash之家与作者孟子南" description="Clash之家是独立的 Clash 中文资料站，由网络连接技术研究爱好者孟子南整理维护。这里介绍本站做什么、不做什么，作者的关注领域与写作原则。" path="/about/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="关于 Clash之家与作者" sub="一个只讲 Clash 的资料站，和一个长期观察网络连接工具的人。" crumbs={crumbs} />
+  <div class="wrap doc single">
+    <article class="prose">
+      <h2>关于本站</h2>
+      <p>Clash之家（{SITE.domain}）上线于 {SITE.launched}，是一个独立的第三方中文资料站，目前共有 {ENTRIES.length} 篇原创技术页面。它只做一个主题：<strong>Clash 的配置与排错</strong>。</p>
+      <p>本站做的事：</p>
+      <ul>
+        <li><a href="/errors/">排错库</a>：按报错原文和现象组织，讲清原因和排查顺序。</li>
+        <li><a href="/config/">配置手册</a>：按 config.yaml 的结构逐字段讲解，依据 mihomo 内核官方文档。</li>
+        <li><a href="/tools/">本地工具</a>：规则命中模拟器、配置片段生成器，全部在浏览器本地运行。</li>
+        <li><a href="/clients/">客户端现状</a>：各项目的官方 GitHub 地址、维护状态和最新版本，取自公开数据并标注核对日期。</li>
+        <li><a href="/airports/">机场订阅对照</a>：34 家机场与 Clash 相关的资料字段，含推广链接并已标注。</li>
+      </ul>
+      <p>本站不做的事：</p>
+      <ul>
+        <li>不是任何 Clash 客户端的官网，不提供安装包下载、镜像或“汉化版”。</li>
+        <li>不做机场排行榜，不给评分，不虚构测速与使用体验。</li>
+        <li>不提供免费节点、共享账号，也不收集读者的订阅链接。</li>
+      </ul>
+
+      <h2>关于作者：孟子南</h2>
+      <p><strong>网络连接技术研究爱好者 · 机场与 VPN 长期观察者 · 网络资讯分享者</strong></p>
+      <blockquote><p>网络环境始终在变化，机场品牌也在不断更替，但对网络知识的探索、对真实体验的重视，以及对有价值资讯的分享，是我持续创作的初衷。</p></blockquote>
+      <p>我是孟子南，一名长期关注网络连接技术、机场服务、VPN、网络代理工具及各类梯子服务的研究爱好者与观察者。</p>
+      <p>多年来，我见证了机场行业的起起落落，也观察到不同机场品牌从兴起、发展、技术升级到运营调整，甚至退出市场的全过程。</p>
+      <h3>关注领域</h3>
+      <ul>
+        <li><strong>机场服务：</strong>品牌发展历程、运营表现与长期稳定性。</li>
+        <li><strong>VPN 与网络代理工具：</strong>不同工具之间的差异与适用场景。</li>
+        <li><strong>节点与线路：</strong>线路质量、速度表现与可用性。</li>
+        <li><strong>客户端生态：</strong>各平台客户端的使用体验与配置。</li>
+        <li><strong>行业动态：</strong>品牌兴起、技术升级、运营调整与退出市场。</li>
+      </ul>
+      <h3>我的观点</h3>
+      <p>在长期接触与使用不同网络工具的过程中，我逐渐认识到：一款优质的机场或 VPN 服务，并不只是拥有较低的价格、丰富的节点或出色的速度表现，更重要的是它的长期稳定性、技术服务能力、运营持续性和用户使用体验。</p>
+      <h3>写作原则</h3>
+      <ul>
+        <li><strong>客观中立：</strong>我并不追求将某一个品牌定义为“最好的机场”，而是更关注每个品牌背后的服务价值、运营表现、使用体验以及潜在风险。</li>
+        <li><strong>重视真实体验：</strong>内容基于持续的研究、观察、比较与亲身使用经验。</li>
+        <li><strong>减少信息误区：</strong>帮助读者了解不同网络工具之间的差异，避免选择过程中的常见误区。</li>
+        <li><strong>因需而选：</strong>鼓励读者根据自身需求，找到真正适合自己的网络服务。</li>
+      </ul>
+      <p>在 Clash之家，这些原则落到具体做法上，就是<a href="/methodology/">资料来源与方法</a>里写的那几条：字段有出处，数据有日期，没核实的明说没核实，没做过的测试不写成做过。</p>
+      <h3>创作初衷</h3>
+      <p>正因为对网络技术的热爱，以及多年来积累的使用经验，我希望通过文字记录这个不断变化的行业，将自己对机场、VPN、梯子工具、节点线路及客户端生态的理解分享给大众。</p>
+
+      <h2>商业关系与更正</h2>
+      <p>本站首页的机场推荐和机场栏目含推广链接，个别品牌与本站运营方存在关联，全部写在<a href="/disclosure/">推广关系披露</a>。技术内容如有错误，欢迎指出；更正方式与记录见<a href="/methodology/">资料来源与方法</a>。</p>
+    </article>
+  </div>
+</Base>

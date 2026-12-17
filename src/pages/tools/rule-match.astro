@@ -1,0 +1,210 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Faq from '../../components/Faq.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { SITE, abs } from '../../lib/site';
+
+const crumbs = [
+  { name: '工具', href: '/tools/' },
+  { name: '规则命中模拟器', href: '/tools/rule-match/' },
+];
+const sample = `rules:
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN,ad.example.com,REJECT
+  - DOMAIN-KEYWORD,github,节点选择
+  - DOMAIN-SUFFIX,openai.com,AI
+  - DOMAIN-SUFFIX,google.com,节点选择
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,节点选择`;
+const faq = [
+  { q: '为什么我写的规则不生效？', a: '最常见的原因是顺序：Clash 的规则从上到下逐条比对，第一条命中的就决定结果，后面的不再看。如果你的规则排在一条范围更大的规则（例如 GEOSITE 或 DOMAIN-KEYWORD）后面，它永远轮不到。把它挪到前面，或用覆写把它插到规则列表最前。' },
+  { q: 'GEOSITE、GEOIP、RULE-SET 为什么显示“无法在本页判断”？', a: '这三类规则要查内核自带的域名库、IP 库或远程规则集文件，浏览器里没有这些数据。本工具会把它们标成“可能更早命中”，提醒你它们排在命中规则之前，实际结果要以客户端的连接页为准。' },
+  { q: 'no-resolve 是什么意思？', a: '写在 IP 类规则末尾，表示遇到域名请求时不要为了比对这条规则去做 DNS 解析，直接跳过。不加的话，内核会先把域名解析成 IP 再比对，可能带来一次多余的本地 DNS 查询。' },
+  { q: '我贴进去的规则会被上传吗？', a: '不会。解析和匹配全部在你的浏览器里完成，页面不向任何服务器发送你输入的内容。即便如此，也不建议把含有节点地址和密码的完整配置贴到任何网页上，只贴 rules 这一段就够了。' },
+];
+const jsonld = [
+  { '@type': 'WebApplication', name: 'Clash 规则命中模拟器', url: abs('/tools/rule-match/'), applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: 'zh-CN', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' }, author: { '@type': 'Person', name: SITE.author.name } },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title="Clash 规则命中模拟器：测试域名会走哪条规则" description="贴入 Clash 的 rules 规则列表，输入域名或 IP，立刻看到它会被第几条规则命中、走哪个策略，并标出排在前面可能抢先命中的 GEOSITE、GEOIP、RULE-SET。全部在浏览器本地计算，不上传。" path="/tools/rule-match/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 规则命中模拟器" sub="贴一段 rules，输入一个域名或 IP，看它会被第几条规则接走。用来检查规则顺序、验证自己加的分流规则是否生效。计算在浏览器本地完成，不上传任何内容。" crumbs={crumbs} />
+
+  <div class="wrap section" style="padding-top:36px">
+    <section class="tool" aria-label="规则命中模拟器">
+      <div class="field">
+        <label for="rules">规则列表（可直接粘贴配置里的 rules 段，或每行一条规则）</label>
+        <textarea id="rules" spellcheck="false">{sample}</textarea>
+      </div>
+      <div class="row">
+        <div class="field"><label for="target">要测试的域名或 IP</label><input id="target" type="text" value="chat.openai.com" autocomplete="off" spellcheck="false" /></div>
+        <div class="field"><label for="port">目标端口（可选，用于 DST-PORT）</label><input id="port" type="number" min="1" max="65535" placeholder="443" /></div>
+      </div>
+      <div class="field"><label for="proc">进程名（可选，用于 PROCESS-NAME）</label><input id="proc" type="text" placeholder="例如 chrome.exe" autocomplete="off" spellcheck="false" /></div>
+      <button class="btn btn-primary" id="run" type="button">看看命中哪条</button>
+      <div id="out" aria-live="polite"></div>
+    </section>
+
+    <section class="prose" style="margin-top:44px">
+      <h2>这个工具在模拟什么</h2>
+      <p>Clash（mihomo 内核）处理每个连接时，会拿着目标域名或 IP，从 <code>rules</code> 列表的第一条开始往下比对。<strong>第一条命中的规则决定结果，后面的规则不再看</strong>。所以规则“写了不生效”，十有八九是顺序问题：它前面有一条范围更大的规则先把请求接走了。</p>
+      <p>本工具把这个过程搬到浏览器里重演一遍，并告诉你三件事：命中的是第几条、交给了哪个策略、在它之前有没有本工具无法判断但可能抢先命中的规则。</p>
+      <h2>能判断与不能判断的规则类型</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>规则类型</th><th>本工具</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>DOMAIN</code> / <code>DOMAIN-SUFFIX</code> / <code>DOMAIN-KEYWORD</code> / <code>DOMAIN-REGEX</code></td><td><span class="tag ok">可判断</span></td><td>纯字符串比对。</td></tr>
+            <tr><td><code>IP-CIDR</code> / <code>IP-CIDR6</code></td><td><span class="tag ok">输入 IP 时可判断</span></td><td>输入域名时：带 <code>no-resolve</code> 的会被跳过；不带的需要先解析域名，本工具不做解析，标为“可能命中”。</td></tr>
+            <tr><td><code>DST-PORT</code> / <code>PROCESS-NAME</code></td><td><span class="tag ok">填了对应项时可判断</span></td><td>没填端口或进程名时按不命中处理。</td></tr>
+            <tr><td><code>MATCH</code></td><td><span class="tag ok">可判断</span></td><td>兜底规则，永远命中，应放在最后一条。</td></tr>
+            <tr><td><code>GEOSITE</code> / <code>GEOIP</code> / <code>RULE-SET</code></td><td><span class="tag warn">无法判断</span></td><td>依赖内核的域名库、IP 库或远程规则集。标为“可能更早命中”。<code>GEOIP,LAN</code> 对私有地址除外。</td></tr>
+            <tr><td><code>AND</code> / <code>OR</code> / <code>NOT</code> 等逻辑规则及其他类型</td><td><span class="tag warn">无法判断</span></td><td>同样标为“可能更早命中”。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>怎么用结果</h2>
+      <ul>
+        <li><strong>命中的不是你想要的那条</strong>：把你的规则挪到命中规则的上面。订阅下发的规则不要直接改，用覆写把自定义规则插到最前，做法见 <a href="/guides/keep-custom-rules/">更新订阅时保留自己的规则</a>。</li>
+        <li><strong>命中之前有“可能更早命中”的规则</strong>：实际结果要到客户端的“连接”页确认，那里会显示每个连接真正命中的规则。</li>
+        <li><strong>一直落到 MATCH</strong>：说明前面没有任何规则覆盖这个域名，走的是兜底策略。</li>
+      </ul>
+      <p>规则各类型的完整写法见 <a href="/config/rules/">规则 rules</a> 与 <a href="/config/rule-providers/">规则集 rule-providers</a>；规则模式与全局模式的区别见 <a href="/guides/rule-global-direct/">三种模式的区别</a>。</p>
+    </section>
+
+    <Faq items={faq} heading="关于规则匹配" />
+    <AuthorCard />
+  </div>
+
+  <script>
+    type Verdict = 'hit' | 'miss' | 'unknown';
+    interface Rule { line: number; raw: string; type: string; payload: string; policy: string; opts: string[] }
+
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+    function parseRules(text: string): Rule[] {
+      const rules: Rule[] = [];
+      text.split(/\r?\n/).forEach((l, i) => {
+        let s = l.trim();
+        if (!s || s.startsWith('#') || /^rules\s*:/.test(s) || /^(prepend|append)\s*:/.test(s)) return;
+        s = s.replace(/^-\s*/, '').replace(/\s+#.*$/, '').replace(/^['"]|['"]$/g, '').trim();
+        if (!s.includes(',')) return;
+        const parts = s.split(',').map((p) => p.trim());
+        const type = parts[0].toUpperCase();
+        if (!/^[A-Z][A-Z0-9-]+$/.test(type)) return;
+        if (type === 'MATCH') rules.push({ line: i + 1, raw: s, type, payload: '', policy: parts[1] ?? '', opts: [] });
+        else rules.push({ line: i + 1, raw: s, type, payload: parts[1] ?? '', policy: parts[2] ?? '', opts: parts.slice(3).map((o) => o.toLowerCase()) });
+      });
+      return rules;
+    }
+
+    const isV4 = (s: string) => /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every((n) => Number(n) <= 255);
+    const isV6 = (s: string) => s.includes(':') && /^[0-9a-f:.]+$/i.test(s);
+    const v4num = (s: string) => s.split('.').reduce((a, n) => a * 256 + Number(n), 0);
+    function v6big(s: string): bigint | null {
+      try {
+        let [head, tail] = s.split('::');
+        const h = head ? head.split(':') : [];
+        const t = tail !== undefined ? (tail ? tail.split(':') : []) : null;
+        const groups = t === null ? h : [...h, ...Array(8 - h.length - t.length).fill('0'), ...t];
+        if (groups.length !== 8) return null;
+        return groups.reduce((a, g) => (a << 16n) + BigInt(parseInt(g || '0', 16)), 0n);
+      } catch { return null; }
+    }
+    function cidrMatch(ip: string, cidr: string): boolean | null {
+      const [net, bitsRaw] = cidr.split('/');
+      if (isV4(ip) && isV4(net)) {
+        const bits = bitsRaw === undefined ? 32 : Number(bitsRaw);
+        if (!(bits >= 0 && bits <= 32)) return null;
+        const size = 2 ** (32 - bits);
+        return Math.floor(v4num(ip) / size) === Math.floor(v4num(net) / size);
+      }
+      if (isV6(ip) && isV6(net)) {
+        const bits = bitsRaw === undefined ? 128 : Number(bitsRaw);
+        const a = v6big(ip), b = v6big(net);
+        if (a === null || b === null || !(bits >= 0 && bits <= 128)) return null;
+        const shift = BigInt(128 - bits);
+        return a >> shift === b >> shift;
+      }
+      return false;
+    }
+    const isPrivate = (ip: string) => isV4(ip) && ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16'].some((c) => cidrMatch(ip, c));
+    function portMatch(port: number, spec: string) {
+      return spec.split('/').some((seg) => {
+        const [a, b] = seg.split('-').map(Number);
+        return b ? port >= a && port <= b : port === a;
+      });
+    }
+
+    function test(r: Rule, host: string, isIp: boolean, port: number | null, proc: string): [Verdict, string] {
+      const p = r.payload.toLowerCase();
+      switch (r.type) {
+        case 'MATCH': return ['hit', '兜底规则，永远命中'];
+        case 'DOMAIN': return isIp ? ['miss', ''] : [host === p ? 'hit' : 'miss', '域名完全相同'];
+        case 'DOMAIN-SUFFIX': return isIp ? ['miss', ''] : [host === p || host.endsWith('.' + p) ? 'hit' : 'miss', '域名以该后缀结尾'];
+        case 'DOMAIN-KEYWORD': return isIp ? ['miss', ''] : [host.includes(p) ? 'hit' : 'miss', '域名包含该关键词'];
+        case 'DOMAIN-REGEX':
+          if (isIp) return ['miss', ''];
+          try { return [new RegExp(r.payload).test(host) ? 'hit' : 'miss', '域名匹配该正则']; } catch { return ['unknown', '正则在浏览器里无法解析']; }
+        case 'IP-CIDR': case 'IP-CIDR6': {
+          if (!isIp) return r.opts.includes('no-resolve') ? ['miss', ''] : ['unknown', '没有 no-resolve：内核会先解析域名再比对，本工具不做解析'];
+          const m = cidrMatch(host, r.payload);
+          return m === null ? ['unknown', 'CIDR 写法无法识别'] : [m ? 'hit' : 'miss', 'IP 落在该网段内'];
+        }
+        case 'GEOIP':
+          if (isIp && p === 'lan') return [isPrivate(host) ? 'hit' : 'miss', '私有/局域网地址'];
+          if (!isIp && r.opts.includes('no-resolve')) return ['miss', ''];
+          return ['unknown', '需要 IP 地理库，本页无法判断'];
+        case 'DST-PORT': return port === null ? ['miss', ''] : [portMatch(port, r.payload) ? 'hit' : 'miss', '目标端口匹配'];
+        case 'PROCESS-NAME': return !proc ? ['miss', ''] : [proc === p ? 'hit' : 'miss', '进程名相同'];
+        case 'GEOSITE': return isIp ? ['miss', ''] : ['unknown', '需要域名分类库，本页无法判断'];
+        case 'RULE-SET': return ['unknown', '需要读取规则集文件，本页无法判断'];
+        default: return ['unknown', '本工具不支持该规则类型'];
+      }
+    }
+
+    function run() {
+      const out = $('out');
+      const rules = parseRules(($('rules') as HTMLTextAreaElement).value);
+      let host = ($('target') as HTMLInputElement).value.trim().toLowerCase();
+      host = host.replace(/^[a-z]+:\/\//, '').replace(/\/.*$/, '');
+      if (!host.startsWith('[') && (host.match(/:/g) || []).length === 1) host = host.split(':')[0];
+      host = host.replace(/^\[|\]$/g, '');
+      const portVal = ($('port') as HTMLInputElement).value;
+      const port = portVal ? Number(portVal) : null;
+      const proc = ($('proc') as HTMLInputElement).value.trim().toLowerCase();
+
+      if (!rules.length) { out.innerHTML = '<p class="result miss">没有识别到规则。每条规则形如 <code>DOMAIN-SUFFIX,example.com,DIRECT</code>，前面可以带 <code>- </code>。</p>'; return; }
+      if (!host) { out.innerHTML = '<p class="result miss">请输入要测试的域名或 IP。</p>'; return; }
+      const isIp = isV4(host) || isV6(host);
+      const unknowns: { r: Rule; why: string }[] = [];
+      let hit: { r: Rule; idx: number; why: string } | null = null;
+      for (let i = 0; i < rules.length; i++) {
+        const [v, why] = test(rules[i], host, isIp, port, proc);
+        if (v === 'hit') { hit = { r: rules[i], idx: i + 1, why }; break; }
+        if (v === 'unknown') unknowns.push({ r: rules[i], why });
+      }
+      let html = '';
+      if (hit) {
+        html += `<div class="result hit"><strong>${esc(host)}</strong> 在可判断的规则里，最先命中第 ${hit.idx} 条（输入的第 ${hit.r.line} 行），交给策略 <strong>${esc(hit.r.policy || '（未写策略）')}</strong>。<pre>${esc(hit.r.raw)}</pre><span class="hint">原因：${esc(hit.why)}。共识别 ${rules.length} 条规则。</span></div>`;
+      } else {
+        html += `<div class="result miss"><strong>${esc(host)}</strong> 没有命中任何可判断的规则，而且列表里没有 <code>MATCH</code> 兜底规则。建议在最后加一条 <code>MATCH,策略名</code>。共识别 ${rules.length} 条规则。</div>`;
+      }
+      if (unknowns.length) {
+        html += `<div class="result"><strong>注意：在它之前有 ${unknowns.length} 条规则本页无法判断，它们可能更早命中。</strong>实际结果请以客户端“连接”页显示的命中规则为准。<pre>${unknowns.map((u) => `第 ${u.r.line} 行  ${esc(u.r.raw)}\n        ${esc(u.why)}`).join('\n')}</pre></div>`;
+      }
+      const last = rules[rules.length - 1];
+      const matchIdx = rules.findIndex((r) => r.type === 'MATCH');
+      if (matchIdx >= 0 && matchIdx < rules.length - 1) html += `<div class="result miss">顺序问题：第 ${rules[matchIdx].line} 行的 <code>MATCH</code> 后面还有 ${rules.length - 1 - matchIdx} 条规则，它们永远不会被用到。<code>MATCH</code> 应放在最后（当前最后一条是 <code>${esc(last.raw)}</code>）。</div>`;
+      out.innerHTML = html;
+    }
+    $('run').addEventListener('click', run);
+    ['target', 'port', 'proc'].forEach((id) => $(id).addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') run(); }));
+    run();
+  </script>
+</Base>

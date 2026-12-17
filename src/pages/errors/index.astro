@@ -1,0 +1,114 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Faq from '../../components/Faq.astro';
+import { bySection, ERROR_CATEGORIES } from '../../lib/content';
+import { abs } from '../../lib/site';
+
+const errors = bySection('errors');
+const groups = ERROR_CATEGORIES.map((c) => ({ name: c, items: errors.filter((e) => e.fm.category === c) })).filter((g) => g.items.length);
+const other = errors.filter((e) => !ERROR_CATEGORIES.includes(e.fm.category ?? ''));
+if (other.length) groups.push({ name: '其他', items: other });
+
+const index = errors.map((e) => ({ u: e.url, t: e.fm.title, s: e.fm.signatures ?? [], k: e.fm.keywords ?? [], c: e.fm.category ?? '', d: e.fm.summary }));
+const crumbs = [{ name: '排错库', href: '/errors/' }];
+const faq = [
+  { q: '报错原文在哪里看？', a: '图形客户端一般有“日志”页，把日志等级调到 info 或 debug 后复现一次问题，就能看到带 error、warning 字样的那一行。导入或切换配置失败时，弹出的提示框里冒号后面的那半句才是真正的原因。' },
+  { q: '我的报错在这里搜不到怎么办？', a: '先只保留报错里最有辨识度的英文片段再搜，例如 unmarshal、unsupport proxy type、address already in use。仍然没有的话，去“日志常见报错解读”一页按报错所在的层次判断方向。' },
+  { q: '这些排查步骤适用于哪些客户端？', a: '绝大多数报错来自 mihomo 内核本身，所以对 Clash Verge Rev、Clash Party、FlClash、Clash Meta for Android 等使用同一内核的客户端都适用，只是入口位置和按钮文字不同。' },
+];
+const jsonld = [
+  { '@type': 'CollectionPage', name: 'Clash 排错库', url: abs('/errors/'), description: '按报错原文或现象查找 Clash 常见问题的原因与排查步骤。', inLanguage: 'zh-CN' },
+  { '@type': 'ItemList', itemListElement: errors.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.fm.title, url: abs(e.url) })) },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title="Clash 报错速查：按报错原文找原因和解决办法" description={`Clash 排错库收录 ${errors.length} 类常见报错与现象：订阅导入失败、无法切换到此配置文件、节点全部超时、TUN 模式无法上网、端口被占用等。粘贴报错原文即可定位到对应的原因与逐步排查方法。`} path="/errors/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 排错库：把报错原文贴进来查" sub={`收录 ${errors.length} 类 Clash 常见报错与现象。每一页都按“现象 → 最可能的原因 → 逐步排查”写，先告诉你怎么判断，再告诉你怎么改。`} crumbs={crumbs} />
+
+  <div class="wrap section" style="padding-top:36px">
+    <section class="tool" aria-label="报错速查">
+      <label for="q">粘贴日志里的报错原文，或输入现象关键词</label>
+      <div class="searchbox">
+        <input id="q" type="search" placeholder="例如：yaml: unmarshal errors / proxy 0: unsupport proxy type / 节点全部超时" autocomplete="off" spellcheck="false" />
+      </div>
+      <p class="hint">匹配在你的浏览器里完成，输入的内容不会上传到任何服务器。日志里如果带有订阅链接、服务器地址，贴之前可以先删掉。</p>
+      <div id="hits" class="grid g2" style="margin-top:16px" aria-live="polite"></div>
+      <p id="nohit" class="result miss" hidden>没有匹配到。试试只保留报错里最有辨识度的英文片段，或直接看下面的分类列表；也可以去 <a href="/errors/log-errors/">日志常见报错解读</a> 按层次判断。</p>
+    </section>
+
+    {groups.map((g) => (
+      <section style="margin-top:44px" aria-label={g.name}>
+        <div class="section-head"><h2>{g.name}</h2></div>
+        <div class="grid g2">
+          {g.items.map((e) => (
+            <a class="card" href={e.url}>
+              <h3>{e.fm.title}</h3>
+              {e.fm.signatures?.[0] && <code>{e.fm.signatures[0]}</code>}
+              <p>{e.fm.summary}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <section style="margin-top:48px" class="prose" aria-label="排查顺序">
+      <h2>不知道从哪查起？按这四层从上往下排</h2>
+      <p>Clash 的问题几乎都能归到四层里的某一层。先确定是哪一层出的事，比逐个试“网上的办法”快得多：</p>
+      <ol>
+        <li><strong>订阅层</strong>：配置根本没拉下来或没更新成功。表现为导入失败、更新失败、代理组是空的。从 <a href="/errors/subscription-import-failed/">订阅导入失败</a> 开始看。</li>
+        <li><strong>配置层</strong>：文件拉下来了，但内核读不懂。表现为“无法切换到此配置文件”加一句英文报错。从 <a href="/errors/cannot-switch-profile/">无法切换到此配置文件</a> 开始看。</li>
+        <li><strong>节点层</strong>：配置正常加载，但节点连不上。表现为延迟测试全部超时。看 <a href="/errors/all-nodes-timeout/">节点全部超时</a>。</li>
+        <li><strong>接管层</strong>：节点是好的，但流量没有进入 Clash。表现为延迟正常却打不开网页，或只有部分软件能用。看 <a href="/errors/connected-but-no-internet/">开了代理却连不上网</a> 与 <a href="/errors/system-proxy-not-working/">系统代理不生效</a>。</li>
+      </ol>
+      <p>想自己验证某个域名到底会被哪条规则接走，可以用 <a href="/tools/rule-match/">规则命中模拟器</a>；想弄懂配置里每一段的含义，去 <a href="/config/">配置手册</a>。</p>
+    </section>
+
+    <Faq items={faq} heading="关于排错库" />
+  </div>
+
+  <script type="application/json" id="err-index" set:html={JSON.stringify(index)} />
+  <script>
+    const data = JSON.parse(document.getElementById('err-index')!.textContent || '[]') as { u: string; t: string; s: string[]; k: string[]; c: string; d: string }[];
+    const input = document.getElementById('q') as HTMLInputElement;
+    const hits = document.getElementById('hits')!;
+    const nohit = document.getElementById('nohit')!;
+    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+    function search(raw: string) {
+      const q = norm(raw);
+      if (q.length < 2) return null;
+      const words = q.split(/[\s,，:：]+/).filter((w) => w.length >= 2);
+      return data
+        .map((e) => {
+          let score = 0;
+          let via = '';
+          for (const s of e.s) {
+            const n = norm(s);
+            if (q.includes(n)) { if (n.length + 20 > score) { score = n.length + 20; via = s; } }
+            else if (n.includes(q)) { if (q.length + 8 > score) { score = q.length + 8; via = s; } }
+          }
+          const hay = norm(e.t + ' ' + e.k.join(' ') + ' ' + e.s.join(' '));
+          for (const w of words) if (hay.includes(w)) score += Math.min(w.length, 6);
+          return { e, score, via };
+        })
+        .filter((r) => r.score >= 4)
+        .sort((a, b) => b.score - a.score)
+        .filter((r, _i, arr) => r.score >= arr[0].score * 0.45) // 有明确命中时，不显示只沾到通用词的结果
+        .slice(0, 6);
+    }
+
+    function render() {
+      const res = search(input.value);
+      if (res === null) { hits.innerHTML = ''; nohit.hidden = true; return; }
+      nohit.hidden = res.length > 0;
+      hits.innerHTML = res
+        .map((r) => `<a class="card" href="${r.e.u}"><h3>${esc(r.e.t)}</h3>${r.via ? `<code>${esc(r.via)}</code>` : ''}<p>${esc(r.e.d)}</p><span class="meta">${esc(r.e.c)}</span></a>`)
+        .join('');
+    }
+    input.addEventListener('input', render);
+    const preset = new URLSearchParams(location.search).get('q');
+    if (preset) { input.value = preset; render(); }
+  </script>
+</Base>

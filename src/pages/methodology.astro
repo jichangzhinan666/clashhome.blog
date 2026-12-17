@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { BRANDS, BRAND_META, SNAPSHOT, SNAPSHOT_DATE, SITE } from '../lib/site';
+
+const crumbs = [{ name: '资料来源与方法', href: '/methodology/' }];
+const repoCount = Object.keys(SNAPSHOT.repos).length;
+const missing = Object.entries(SNAPSHOT.repos).filter(([, r]) => !r.exists).map(([k]) => k);
+const archived = Object.entries(SNAPSHOT.repos).filter(([, r]) => r.exists && r.archived).map(([k]) => k);
+const noProto = BRANDS.filter((b) => !b.protocolRaw).map((b) => b.name);
+const noSys = BRANDS.filter((b) => !b.systems).map((b) => b.name);
+---
+<Base title="资料来源与方法：数据从哪来、哪些没有核实" description="Clash之家的资料来源与编辑方法：配置字段依据 mihomo 官方文档，客户端状态取自 GitHub 公开接口，机场资料来自站长提供的资料库且未逐家复核。列出缺失字段、推导规则与更正方式。" path="/methodology/" crumbs={crumbs}>
+  <PageHead title="资料来源与方法" sub="每一类内容的依据是什么、什么时候核对的、哪些地方没有核实，都列在这里。" crumbs={crumbs} />
+  <div class="wrap doc single">
+    <article class="prose">
+      <h2>技术内容：排错库、配置手册、指南</h2>
+      <ul>
+        <li><strong>依据：</strong>配置字段的名称、取值和行为以 mihomo 内核官方文档（<a href="https://wiki.metacubex.one/config/" rel="noopener" target="_blank">wiki.metacubex.one</a>）为准；操作系统相关的命令与设置路径来自系统自带工具的通用用法。</li>
+        <li><strong>写法：</strong>排错页面讲的是原因和判断方法，不是“实测有效”的经验帖。本站没有逐条在每个客户端、每个版本上复现这些问题。</li>
+        <li><strong>界面文字：</strong>各客户端的菜单名和按钮文字会随版本变化，页面中的入口描述可能与你看到的不完全一致。</li>
+        <li><strong>版本号：</strong>正文不写具体版本号；页面上显示的版本与日期由 GitHub 快照自动填入。</li>
+      </ul>
+
+      <h2>客户端现状：GitHub 公开数据</h2>
+      <ul>
+        <li><strong>来源：</strong>GitHub 公开接口（api.github.com）返回的仓库信息与最新正式版信息，共 {repoCount} 个仓库。</li>
+        <li><strong>核对日期：</strong>{SNAPSHOT_DATE}。两次核对之间的变化不会自动反映在页面上。</li>
+        <li><strong>“维护中”的含义：</strong>仅指仓库未归档且存在公开的正式版本，不是对软件质量或安全性的评价。</li>
+        <li><strong>地址返回 404 的仓库（{missing.length} 个）：</strong>{missing.map((m) => <><code>{m}</code> </>)}。404 只说明该地址当前不可访问，本站不对原因作推测。</li>
+        <li><strong>已归档的仓库（{archived.length} 个）：</strong>{archived.map((m) => <><code>{m}</code> </>)}。</li>
+        <li><strong>人工更正：</strong><code>MetaCubeX/mihomo</code> 的默认分支放的是一份无关的 Python 项目说明，接口因此返回了错误的简介与许可证。本站核对了 Meta 与 Alpha 分支的 LICENSE 文件（GPL-3.0）与发布页文件名后，对这一条做了人工更正。</li>
+        <li><strong>不在范围内：</strong>Stash、Shadowrocket 等闭源应用没有公开仓库，本站只作一般性描述，不提供版本与状态数据。</li>
+      </ul>
+
+      <h2>机场资料：站长提供，未逐家复核</h2>
+      <ul>
+        <li><strong>来源：</strong>站长提供的品牌资料库，共 {BRANDS.length} 家，原始日期 {BRAND_META.sourceDate}，{BRAND_META.auditDate} 做过一次文本层面的审计（不是重新核实事实）。</li>
+        <li><strong>核实程度：</strong>本站没有取得原始截图、订单、官网后台或现场测试，页面上的品牌字段都属于历史记录，不等于当前有效或经第三方独立验证。</li>
+        <li><strong>使用范围：</strong>本站只抽取与 Clash 使用相关的字段（协议、订阅获取方式、设备数、支持系统、默认使用方式等）和周期套餐原文，不使用其中的测速记录、营销描述和优惠码。</li>
+        <li><strong>“内核要求”是推导：</strong>规则只有一条——协议字段里出现 VLESS、Hysteria2 或 TUIC，就判定为“需 mihomo 内核”，因为原版 Clash 内核不支持这些协议。协议未收录的品牌标为“无法判断”。</li>
+        <li><strong>“订阅获取方式”的归类：</strong>按原文措辞分为三类：购买后联系客服开通、用户中心不显示需向客服索取、政策有变更待确认。原文在品牌页上完整显示。</li>
+        <li><strong>缺失字段：</strong>协议未收录 {noProto.length} 家（{noProto.join('、')}）；支持系统未收录 {noSys.length} 家（{noSys.join('、')}）。这些品牌只出现在对照表里，没有单独的分析页。</li>
+        <li><strong>不做的事：</strong>不排名、不评分、不计算“最低价”、不展示优惠码。</li>
+      </ul>
+
+      <h2>搜索需求从哪来</h2>
+      <p>本站的选题参考了 {SITE.launched} 抓取的 Bing 搜索联想词（例如“clash无法切换到此配置文件”“clash节点全部超时”“clash dns覆写要开吗”），用来判断读者实际在问什么。本站没有搜索量数据，页面上不会出现“热门”“搜索量最高”之类的说法。</p>
+
+      <h2>更正</h2>
+      <p>发现技术错误、过期信息或品牌资料与官网不符，本站会直接修改对应页面并更新页首的“更新”日期；涉及事实判断的重大更正会在本页追加记录。本站暂未公开联系邮箱，公开后会补充在<a href="/about/">关于页</a>。</p>
+      <h3>更正记录</h3>
+      <ul>
+        <li>{SITE.launched}：站点上线，暂无更正。</li>
+      </ul>
+    </article>
+  </div>
+</Base>

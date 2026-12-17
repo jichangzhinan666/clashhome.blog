@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { SITE } from '../lib/site';
+const crumbs = [{ name: '隐私说明', href: '/privacy/' }];
+---
+<Base title="隐私说明：本站收集什么、不收集什么" description="Clash之家的隐私说明：本站是纯静态网站，没有账号系统与评论功能，站内工具全部在浏览器本地运行，不上传你输入的规则、报错或配置内容。" path="/privacy/" crumbs={crumbs}>
+  <PageHead title="隐私说明" sub="本站是纯静态网站。下面说明它在技术上会接触到哪些信息。" crumbs={crumbs} />
+  <div class="wrap doc single">
+    <article class="prose">
+      <h2>本站不收集的</h2>
+      <ul>
+        <li>没有注册、登录、评论或表单提交功能，不收集姓名、邮箱、手机号。</li>
+        <li>页面中没有嵌入第三方统计脚本、广告脚本或社交插件。</li>
+        <li>不使用 Cookie 记录或追踪访问者。</li>
+      </ul>
+      <h2>站内工具如何处理你的输入</h2>
+      <p><a href="/errors/">报错速查</a>、<a href="/tools/rule-match/">规则命中模拟器</a>和<a href="/tools/config-builder/">配置片段生成器</a>的全部计算都在你的浏览器里完成。你输入的报错原文、规则和选项不会被发送到本站或任何第三方服务器，页面加载完成后断网也能使用。</p>
+      <p>即便如此，仍建议不要把含有节点地址、密码或订阅链接的完整配置粘贴到任何网页上。</p>
+      <h2>服务器访问日志</h2>
+      <p>和所有网站一样，托管本站的服务商会在访问时产生常规的服务器日志（如 IP 地址、访问时间、请求的页面、浏览器标识），用于保障服务运行与安全。本站不会把这些日志用于识别具体个人。</p>
+      <h2>外部链接</h2>
+      <p>本站包含指向 GitHub、mihomo 官方文档以及机场品牌官网的链接。点击后你将离开本站，对方网站如何处理你的信息由其自身的隐私政策决定。指向机场官网的推广链接带有推广参数，对方可以据此识别访问来自本站，详见<a href="/disclosure/">推广关系披露</a>。</p>
+      <h2>使用提示</h2>
+      <p>本站内容仅供技术学习与参考。使用网络代理工具请遵守所在地法律法规与所在网络的使用规定。</p>
+      <h2>变更</h2>
+      <p>本说明如有调整，会直接更新本页。当前版本自 {SITE.launched} 起适用。</p>
+    </article>
+  </div>
+</Base>

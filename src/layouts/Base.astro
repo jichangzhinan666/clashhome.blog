@@ -1,0 +1,141 @@
+---
+import '../styles/global.css';
+import { SITE, NAV, abs } from '../lib/site';
+
+interface Crumb { name: string; href: string }
+interface Props {
+  title: string;
+  description: string;
+  path: string; // 以 / 开头并以 / 结尾的规范路径
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  crumbs?: Crumb[];
+  jsonld?: Record<string, unknown>[];
+  published?: string;
+  modified?: string;
+}
+const { title, description, path, ogType = 'website', noindex = false, crumbs = [], jsonld = [], published, modified } = Astro.props;
+const canonical = abs(path);
+const fullTitle = path === '/' ? title : `${title} - ${SITE.name}`;
+const year = new Date().getFullYear();
+
+const graph: Record<string, unknown>[] = [...jsonld];
+if (crumbs.length) {
+  graph.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: [{ name: '首页', href: '/' }, ...crumbs].map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: abs(c.href),
+    })),
+  });
+}
+const ld = graph.length ? JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }) : null;
+const isCurrent = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />}
+    {SITE.bingVerification && <meta name="msvalidate.01" content={SITE.bingVerification} />}
+    <meta name="author" content={SITE.author.name} />
+    <meta name="theme-color" content="#0f1522" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={abs('/og.png')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {published && <meta property="article:published_time" content={published} />}
+    {modified && <meta property="article:modified_time" content={modified} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} 更新`} href="/rss.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    {ld && <script type="application/ld+json" set:html={ld} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label={`${SITE.name}首页`}>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 15.5 16 5l12 10.5V27a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="#182032" stroke="#f5a524" stroke-width="2" stroke-linejoin="round" />
+            <rect x="13" y="17" width="6" height="6" rx="1" fill="#f5a524" />
+            <path d="M16 17v-4M10 13h12" stroke="#f5a524" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          {SITE.name}
+        </a>
+        <nav class="nav" aria-label="主导航">
+          {NAV.map((n) => <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+        <details class="menu">
+          <summary>菜单</summary>
+          <nav class="menu-panel" aria-label="移动端导航">
+            {NAV.map((n) => <a href={n.href}>{n.label}<small>{n.desc}</small></a>)}
+            <a href="/glossary/">术语表<small>名词一句话解释</small></a>
+            <a href="/faq/">常见问题<small>新手最常问的</small></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div>
+            <h2>{SITE.name}</h2>
+            <p>独立的 Clash 中文资料站，由{SITE.author.name}整理维护。本站不是任何 Clash 客户端的官网，不提供安装包下载或镜像，客户端请到各项目的 GitHub 发布页获取。</p>
+          </div>
+          <div>
+            <h2>查资料</h2>
+            <ul>
+              <li><a href="/errors/">排错库</a></li>
+              <li><a href="/config/">配置手册</a></li>
+              <li><a href="/guides/">指南</a></li>
+              <li><a href="/glossary/">术语表</a></li>
+              <li><a href="/faq/">常见问题</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>客户端与订阅</h2>
+            <ul>
+              <li><a href="/clients/">客户端现状与官方地址</a></li>
+              <li><a href="/airports/">机场 Clash 订阅方式对照</a></li>
+              <li><a href="/tools/rule-match/">规则命中模拟器</a></li>
+              <li><a href="/tools/config-builder/">配置片段生成器</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>关于</h2>
+            <ul>
+              <li><a href="/about/">关于本站与作者</a></li>
+              <li><a href="/methodology/">资料来源与方法</a></li>
+              <li><a href="/disclosure/">推广关系披露</a></li>
+              <li><a href="/privacy/">隐私说明</a></li>
+              <li><a href="/rss.xml">RSS</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="foot-note">
+          <span>© {year} {SITE.name} · {SITE.domain}。Clash、mihomo 及各客户端名称归各自项目所有，本站与这些项目没有隶属关系。</span>
+          <span>首页机场推荐与机场栏目含推广链接，已逐个标注“推广”，详见<a href="/disclosure/">推广关系披露</a>。请遵守所在地法律法规与所在网络的使用规定。</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

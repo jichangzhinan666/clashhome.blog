@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { abs } from '../../lib/site';
+
+const crumbs = [{ name: '工具', href: '/tools/' }];
+const tools = [
+  { href: '/tools/rule-match/', name: '规则命中模拟器', desc: '贴一段 rules，输入域名或 IP，看它会被第几条规则命中、走哪个策略，并标出排在前面可能抢先命中的规则。', use: '检查规则顺序、验证自定义分流' },
+  { href: '/tools/config-builder/', name: '配置片段生成器', desc: '勾选功能，生成带中文注释的通用字段、DNS、TUN、嗅探与自定义规则片段，用于客户端覆写。', use: '写覆写、改 DNS、开 TUN' },
+  { href: '/errors/', name: '报错速查', desc: '把日志里的报错原文粘进去，匹配到对应的原因与排查步骤。', use: '导入失败、切换失败、超时' },
+];
+const jsonld = [
+  { '@type': 'CollectionPage', name: 'Clash 小工具', url: abs('/tools/'), inLanguage: 'zh-CN' },
+  { '@type': 'ItemList', itemListElement: tools.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: abs(t.href) })) },
+];
+---
+<Base title="Clash 在线工具：规则测试、配置生成与报错速查" description="Clash之家的三个浏览器本地小工具：规则命中模拟器（测试域名走哪条规则）、配置片段生成器（DNS、TUN、端口与规则）、报错速查。输入内容不上传服务器。" path="/tools/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 小工具" sub="三个在浏览器里本地运行的小工具。你输入的规则、报错和选项不会离开这台设备。" crumbs={crumbs} />
+  <div class="wrap section" style="padding-top:36px">
+    <div class="grid g3">
+      {tools.map((t) => (
+        <a class="card pillar" href={t.href}>
+          <h2 style="font-size:19px">{t.name}</h2>
+          <p>{t.desc}</p>
+          <span class="meta">适合：{t.use}</span>
+        </a>
+      ))}
+    </div>
+    <section class="prose" style="margin-top:44px">
+      <h2>为什么只做本地工具</h2>
+      <p>Clash 的配置文件里有节点地址、密码和订阅链接，这些信息等同于账号凭据。把它们粘贴到一个会上传数据的网页上，相当于把账号交给了网站的运营者。所以本站的工具都设计成纯前端计算：页面加载完成后，断网也能继续使用。</p>
+      <p>同样的道理也适用于网上的“在线订阅转换”：转换站能看到你的完整订阅内容，风险说明见 <a href="/guides/subscription-convert/">订阅转换是什么</a>。即便是本站的工具，也建议只贴需要检查的那一段（比如 <code>rules</code>），不要贴含节点信息的完整配置。</p>
+      <h2>工具解决不了的问题</h2>
+      <p>工具只能检查“写法”和“顺序”，判断不了节点通不通、订阅有没有过期。遇到连接问题请去 <a href="/errors/">排错库</a>；想系统了解每个字段，读 <a href="/config/">配置手册</a>。</p>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,118 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Faq from '../../components/Faq.astro';
+import AffLink from '../../components/AffLink.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { BRANDS, BRAND_META, SUB_ACCESS_LABEL, abs, isAffiliated } from '../../lib/site';
+
+const total = BRANDS.length;
+const count = (fn: (b: (typeof BRANDS)[number]) => boolean) => BRANDS.filter(fn).length;
+const nImport = count((b) => b.clashImport === '支持');
+const nHidden = count((b) => b.subAccessType === 'hidden');
+const nAfter = count((b) => b.subAccessType === 'after-purchase');
+const nPending = count((b) => b.subAccessType === 'pending');
+const nProto = count((b) => b.protocols.length > 0);
+const nMihomo = count((b) => b.needsMihomo);
+const nSsOnly = count((b) => b.protocols.length > 0 && !b.needsMihomo);
+const nOfficial = count((b) => /官方客户端/.test(b.usage ?? ''));
+
+const crumbs = [{ name: '机场订阅', href: '/airports/' }];
+const faq = [
+  { q: '这些机场都能直接导入 Clash 吗？', a: `原始资料里 ${nImport} 家都标注“可导入 Clash”，但没有一家是在用户中心直接显示订阅链接的：它们默认让用户用官方客户端账号登录，第三方订阅链接需要购买后向客服申请或索取。能不能拿到、有没有门槛，以各家客服当前答复为准。` },
+  { q: '为什么要看协议？', a: '因为协议决定了你的 Clash 客户端读不读得懂这份订阅。VLESS、Hysteria2、TUIC 这些协议只有 mihomo 内核支持，用仍是旧内核的客户端导入会报 unsupport proxy type。' },
+  { q: '这张表是排名吗？', a: '不是。表格顺序是原始资料的编号，不代表任何优劣。本站没有对这些机场做过测速或评分，也不给出“最好”“最稳”之类的结论。' },
+  { q: '表里的信息是最新的吗？', a: `不保证。资料由站长提供，原始日期 ${BRAND_META.sourceDate}，本站没有逐家重新核实。协议、设备数和订阅政策都可能调整，购买前请以官网页面和客服答复为准。` },
+  { q: '本站和这些机场是什么关系？', a: '本页的“前往官网”是推广链接，通过它注册或购买，本站可能获得佣金。详情见推广关系披露页。' },
+];
+const jsonld = [
+  { '@type': 'CollectionPage', name: '支持 Clash 订阅的机场对照', url: abs('/airports/'), inLanguage: 'zh-CN', description: `${total} 家机场的 Clash 订阅获取方式、协议与内核要求对照。` },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title="Clash 机场订阅对照：34 家订阅获取方式、协议与内核要求" description={`整理 ${total} 家机场在 Clash 里的使用条件：订阅链接怎么拿（${nHidden} 家需向客服索取、${nAfter} 家购买后开通）、节点协议是什么、需不需要 mihomo 内核。不排名、不评分，含推广链接并已标注。`} path="/airports/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="支持 Clash 订阅的机场：34 家订阅方式、协议与内核要求对照" sub="选机场之前，先回答 Clash 用户最关心的三个问题：订阅链接拿不拿得到、节点是什么协议、我的客户端读不读得懂。这一页只做这件事，不排名、不评分。" crumbs={crumbs}>
+    <div class="byline"><span>资料原始日期：{BRAND_META.sourceDate}</span><span>含推广链接，已标注</span><span>未做测速与排名</span></div>
+  </PageHead>
+
+  <div class="wrap section" style="padding-top:36px">
+    <p class="note"><strong>先说明三件事。</strong>① 本页的“前往官网”是推广链接，通过它注册或购买，本站可能获得佣金，见 <a href="/disclosure/">推广关系披露</a>。② 资料由站长提供，原始日期 {BRAND_META.sourceDate}，本站没有逐家重新核实，也没有做过任何测速，字段缺失处写“未收录”。③ 表格顺序是原始资料编号，不是排名。④ 表中标有“关联”的品牌与本站运营方存在关联，相关介绍不属于第三方独立评测。</p>
+
+    <section aria-label="资料里能看出什么">
+      <div class="section-head"><div><div class="kicker">从 {total} 份资料里数出来的</div><h2>Clash 用户需要先知道的四个事实</h2></div></div>
+      <div class="grid g4">
+        <div class="card pillar"><span class="num">{nImport} / {total}</span><h3>标注“可导入 Clash”</h3><p>但“可导入”不等于“注册就有订阅链接”，往右看。</p></div>
+        <div class="card pillar"><span class="num">0 / {total}</span><h3>在用户中心直接给订阅链接</h3><p>{nHidden} 家需向客服索取，{nAfter} 家购买后联系客服开通，{nPending} 家政策待确认。</p></div>
+        <div class="card pillar"><span class="num">{nOfficial} / {total}</span><h3>默认用官方客户端登录</h3><p>不折腾的话用官方客户端即可；要自定义规则、上路由器，才需要申请订阅。</p></div>
+        <div class="card pillar"><span class="num">{nMihomo} / {nProto}</span><h3>协议需要 mihomo 内核</h3><p>有协议记录的 {nProto} 家里，{nMihomo} 家含 VLESS 等新协议，{nSsOnly} 家只记录了 Shadowsocks。</p></div>
+      </div>
+    </section>
+
+    <section style="margin-top:48px" aria-label="对照表">
+      <div class="section-head"><div><h2>34 家机场 Clash 订阅对照表</h2><p>“协议”与“订阅链接怎么拿”两列照搬原始资料；“内核要求”是本站根据协议推导的结论。</p></div></div>
+      <div class="tool" style="padding:14px 16px;margin-bottom:14px">
+        <div class="row">
+          <div><label for="f-proto">按协议筛选</label><select id="f-proto"><option value="">全部</option><option value="mihomo">含 VLESS / Hysteria2（需 mihomo 内核）</option><option value="ss">只记录了 Shadowsocks</option><option value="none">协议未收录</option></select></div>
+          <div><label for="f-sub">按订阅获取方式筛选</label><select id="f-sub"><option value="">全部</option><option value="hidden">用户中心不显示，需向客服索取</option><option value="after-purchase">购买后联系客服开通</option><option value="pending">政策待确认</option></select></div>
+        </div>
+        <p class="hint" id="f-count" aria-live="polite">共 {total} 家。</p>
+      </div>
+      <div class="table-wrap">
+        <table id="brand-table">
+          <thead><tr><th>#</th><th>机场</th><th>协议（原始资料）</th><th>内核要求</th><th>订阅链接怎么拿</th><th>设备数</th><th>链接</th></tr></thead>
+          <tbody>
+            {BRANDS.map((b) => (
+              <tr data-proto={b.protocols.length === 0 ? 'none' : b.needsMihomo ? 'mihomo' : 'ss'} data-sub={b.subAccessType}>
+                <td class="num-cell">{String(b.order).padStart(2, '0')}</td>
+                <td>{b.hasDetail ? <a href={`/airports/${b.slug}/`}><strong>{b.name}</strong></a> : <strong>{b.name}</strong>}{isAffiliated(b.slug) && <> <span class="tag warn">关联</span></>}</td>
+                <td>{b.protocolRaw ?? <span style="color:var(--muted)">未收录</span>}</td>
+                <td>{b.protocols.length === 0 ? <span class="tag">无法判断</span> : b.needsMihomo ? <span class="tag warn">需 mihomo 内核</span> : <span class="tag ok">新旧内核均可解析</span>}</td>
+                <td>{SUB_ACCESS_LABEL[b.subAccessType]}</td>
+                <td>{b.devices ?? '未收录'}</td>
+                <td style="white-space:nowrap">{b.affUrl && <AffLink href={b.affUrl} label="前往官网" />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">“新旧内核均可解析”指资料中只记录了 Shadowsocks；如果实际下发的是较新的加密方式，仍可能需要 mihomo 内核。无论哪种情况，都建议使用仍在维护的客户端，见 <a href="/clients/">客户端现状</a>。</p>
+    </section>
+
+    <section class="prose" style="margin-top:48px" aria-label="购买前核对">
+      <h2 id="ask">打算在 Clash 里用，购买前先问客服这五件事</h2>
+      <p>上面的事实说明一个问题：这些机场的默认玩法是“官方客户端 + 账号登录”，Clash 订阅属于需要额外申请的用法。所以付款之前，把下面五个问题问清楚，比看任何推荐都有用：</p>
+      <ol>
+        <li><strong>我要买的这个套餐，现在能申请第三方订阅链接吗？有没有门槛？</strong>有的品牌对套餐档位或付费周期有要求，而且政策会调整。以客服当时的答复为准，最好截图留存。</li>
+        <li><strong>给的是 Clash 格式（YAML）的订阅，还是通用格式？</strong>如果只给通用订阅，你需要一个能直接识别它的客户端，或者自己做转换。转换的风险见 <a href="/guides/subscription-convert/">订阅转换是什么</a>。</li>
+        <li><strong>节点用的是什么协议？</strong>对照上表的“内核要求”。含 VLESS、Hysteria2 的订阅必须用 mihomo 内核的客户端，否则会出现 <a href="/errors/unsupport-proxy-type/">unsupport proxy type</a>。</li>
+        <li><strong>订阅链接泄露了怎么重置？</strong>订阅链接等同于账号密码。问清楚重置入口在哪里，是自助还是要找客服。</li>
+        <li><strong>设备数限制对订阅是否同样适用？</strong>资料里多数标注不限设备，但个别品牌按套餐限制台数。路由器上用一份订阅带全家设备的算法，也值得问一句。</li>
+      </ol>
+      <h2>拿到订阅链接之后</h2>
+      <p>导入流程各客户端大同小异：在订阅（Profiles）页粘贴链接并下载，选中这份配置，在代理页选节点，再打开系统代理或 TUN。分步骤的说明见 <a href="/guides/how-to-use-clash/">Clash 怎么用</a>；导不进去看 <a href="/errors/subscription-import-failed/">订阅导入失败</a>；节点一片超时看 <a href="/errors/all-nodes-timeout/">节点全部超时</a>。</p>
+      <h2>为什么本站不做机场排名</h2>
+      <p>排名需要可比的证据：同一时间、同一网络、同一方法的测试。本站没有做过这样的测试，手里的资料也是站长提供、未经逐家复核的历史记录，用它排出名次对读者没有意义。这一页能负责任地提供的，是把与 Clash 相关的事实摆在一起，方便你自己判断和进一步核实。资料怎么来的、哪些没有核实，写在 <a href="/methodology/">资料来源与方法</a>。</p>
+    </section>
+
+    <Faq items={faq} heading="关于这张对照表" />
+    <AuthorCard />
+  </div>
+
+  <script>
+    const proto = document.getElementById('f-proto') as HTMLSelectElement;
+    const sub = document.getElementById('f-sub') as HTMLSelectElement;
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>('#brand-table tbody tr')];
+    const out = document.getElementById('f-count')!;
+    function apply() {
+      let n = 0;
+      for (const r of rows) {
+        const ok = (!proto.value || r.dataset.proto === proto.value) && (!sub.value || r.dataset.sub === sub.value);
+        r.hidden = !ok;
+        if (ok) n++;
+      }
+      out.textContent = `符合条件的有 ${n} 家（共 ${rows.length} 家）。`;
+    }
+    proto.addEventListener('change', apply);
+    sub.addEventListener('change', apply);
+  </script>
+</Base>

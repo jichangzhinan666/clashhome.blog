@@ -1,0 +1,118 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { abs } from '../lib/site';
+
+interface Term { id: string; term: string; en?: string; def: string; href?: string; more?: string }
+const groups: { name: string; terms: Term[] }[] = [
+  {
+    name: '基础概念',
+    terms: [
+      { id: 'clash', term: 'Clash', def: '一类基于规则分流的开源代理工具的统称。最初指原版 Clash 内核，现在多用来泛指使用同一套配置格式的内核与各种图形客户端。Clash 本身不提供节点。', href: '/guides/what-is-clash/', more: 'Clash 是什么' },
+      { id: 'kernel', term: '内核', en: 'core', def: '真正负责接收流量、匹配规则、把请求转发给节点的程序，没有界面。图形客户端只是内核的外壳。', href: '/clients/mihomo/', more: 'mihomo 内核' },
+      { id: 'mihomo', term: 'mihomo', en: '原 Clash Meta', def: '目前社区主流的 Clash 内核，在原版基础上增加了 VLESS、Hysteria2、TUIC 等协议和大量新字段。主流客户端都内置它。', href: '/clients/mihomo/', more: 'mihomo 内核' },
+      { id: 'gui', term: '图形客户端', en: 'GUI', def: '给内核套上界面的软件，如 Clash Verge Rev、Clash Party、FlClash。负责导入订阅、切换节点、开关系统代理和 TUN。', href: '/clients/', more: '客户端现状' },
+      { id: 'node', term: '节点', en: 'proxy', def: '一台可以替你转发流量的远程服务器，在配置文件里对应 proxies 列表中的一项，包含地址、端口、协议和认证信息。', href: '/config/proxies/', more: '节点 proxies' },
+      { id: 'airport', term: '机场', def: '中文社区对“提供多个节点的订阅制代理服务商”的俗称。机场提供节点，Clash 负责使用节点，两者是服务和工具的关系。', href: '/airports/', more: '机场 Clash 订阅对照' },
+      { id: 'protocol', term: '协议', def: '客户端与节点之间通信的方式，如 Shadowsocks、VMess、VLESS、Trojan、Hysteria2。内核不认识某个协议时，整份配置都会加载失败。', href: '/errors/unsupport-proxy-type/', more: 'unsupport proxy type' },
+    ],
+  },
+  {
+    name: '订阅与配置',
+    terms: [
+      { id: 'subscription', term: '订阅链接', en: 'subscription URL', def: '服务商给的一个网址，客户端访问它就能下载到最新的配置文件。它等同于账号凭据，泄露后别人可以直接用你的流量。', href: '/errors/subscription-import-failed/', more: '订阅导入失败' },
+      { id: 'profile', term: '配置文件', en: 'profile / config.yaml', def: '一份 YAML 文本，写明端口、DNS、节点、代理组和规则。订阅下载下来的就是它。', href: '/config/structure/', more: '配置文件结构总览' },
+      { id: 'yaml', term: 'YAML', def: '配置文件使用的文本格式，靠缩进表示层级，只能用空格不能用 Tab，冒号后必须有空格。绝大多数“无法切换配置”都是 YAML 写坏了。', href: '/errors/yaml-unmarshal-errors/', more: 'yaml: unmarshal errors' },
+      { id: 'convert', term: '订阅转换', def: '把其他格式的订阅转成 Clash 配置的服务。第三方转换站能看到你的完整订阅内容，存在泄露风险。', href: '/guides/subscription-convert/', more: '订阅转换是什么' },
+      { id: 'override', term: '覆写', en: 'override / merge / script', def: '客户端在订阅之上叠加的一层自定义配置。写在覆写里的内容不会因为订阅更新而丢失。', href: '/config/override/', more: '覆写' },
+      { id: 'proxy-provider', term: '节点集', en: 'proxy-providers', def: '把节点列表放在外部文件或网址里，由内核定时拉取。代理组通过 use 字段引用它。', href: '/config/proxy-providers/', more: 'proxy-providers' },
+    ],
+  },
+  {
+    name: '代理组与规则',
+    terms: [
+      { id: 'proxy-group', term: '代理组', en: 'proxy-groups / 策略组', def: '一组节点加一个选择方式。规则命中后不是直接指向某个节点，而是指向代理组，再由代理组决定用哪个节点。', href: '/config/proxy-groups/', more: '代理组' },
+      { id: 'select', term: 'select', def: '手动选择型代理组：你点哪个节点就用哪个。', href: '/config/proxy-groups/', more: '代理组' },
+      { id: 'url-test', term: 'url-test', def: '自动测速型代理组：定时访问测试地址，自动使用延迟最低的节点。', href: '/config/proxy-groups/', more: '代理组' },
+      { id: 'fallback', term: 'fallback', def: '故障转移型代理组：按顺序使用第一个可用的节点，前面的恢复后再切回去。', href: '/config/proxy-groups/', more: '代理组' },
+      { id: 'load-balance', term: 'load-balance', def: '负载均衡型代理组：把连接分散到组内多个节点上。', href: '/config/proxy-groups/', more: '代理组' },
+      { id: 'rule', term: '规则', en: 'rules', def: '形如“类型,匹配内容,策略”的一行文字。内核从上到下逐条比对，第一条命中的规则决定这次连接走哪里。', href: '/config/rules/', more: '规则 rules' },
+      { id: 'rule-provider', term: '规则集', en: 'rule-providers / RULE-SET', def: '把一大批规则放在外部文件里，在 rules 中用一行 RULE-SET 引用，便于复用和自动更新。', href: '/config/rule-providers/', more: '规则集' },
+      { id: 'match', term: 'MATCH', def: '兜底规则，放在 rules 的最后一条，前面都没命中的连接交给它指定的策略。', href: '/tools/rule-match/', more: '规则命中模拟器' },
+      { id: 'geosite', term: 'GEOSITE / GEOIP', def: '按域名分类库、IP 归属地库匹配的规则类型，例如 GEOSITE,cn 表示常见的中国大陆网站域名。', href: '/config/rules/', more: '规则 rules' },
+      { id: 'direct', term: 'DIRECT / REJECT', def: '两个内置策略：DIRECT 表示不走代理直接连接，REJECT 表示直接拒绝这次连接。', href: '/config/rules/', more: '规则 rules' },
+      { id: 'no-resolve', term: 'no-resolve', def: '写在 IP 类规则末尾的选项，表示遇到域名请求时不为这条规则做 DNS 解析，直接跳过。', href: '/config/rules/', more: '规则 rules' },
+    ],
+  },
+  {
+    name: '运行模式与接管方式',
+    terms: [
+      { id: 'rule-mode', term: '规则模式', en: 'rule', def: '按 rules 逐条判断每个连接该直连还是走代理，是日常使用的默认模式。', href: '/guides/rule-global-direct/', more: '三种模式的区别' },
+      { id: 'global-mode', term: '全局模式', en: 'global', def: '不看规则，所有连接都交给 GLOBAL 组里选中的节点。适合临时排查规则问题。', href: '/guides/rule-global-direct/', more: '三种模式的区别' },
+      { id: 'direct-mode', term: '直连模式', en: 'direct', def: '不看规则，所有连接都直接发出，相当于暂时不使用代理。', href: '/guides/rule-global-direct/', more: '三种模式的区别' },
+      { id: 'system-proxy', term: '系统代理', def: '把操作系统的代理设置指向 Clash 的本地端口。只有读取系统代理设置的程序（如浏览器）才会走它。', href: '/errors/system-proxy-not-working/', more: '系统代理不生效' },
+      { id: 'tun', term: 'TUN 模式', en: '虚拟网卡', def: '创建一块虚拟网卡接管设备上几乎全部流量，不读系统代理的程序也能走代理。需要管理员权限或服务模式。', href: '/guides/tun-mode/', more: 'TUN 模式是什么' },
+      { id: 'service-mode', term: '服务模式', def: '客户端安装的一个后台系统服务，让内核以系统权限运行，这样普通用户也能开启 TUN。', href: '/errors/service-mode-install-failed/', more: '无法安装服务模式' },
+      { id: 'mixed-port', term: '混合端口', en: 'mixed-port', def: 'HTTP 代理和 SOCKS5 代理共用的本地监听端口，常见取值是 7890，各客户端的默认端口不尽相同。', href: '/config/general/', more: '通用字段' },
+      { id: 'allow-lan', term: '允许局域网', en: 'allow-lan', def: '打开后，同一局域网里的其他设备可以把代理指向这台电脑的 IP 和端口来上网。', href: '/guides/lan-sharing/', more: '局域网共享代理' },
+      { id: 'external-controller', term: '外部控制', en: 'external-controller', def: '内核提供的管理接口，图形客户端和网页面板通过它读取状态、切换节点。对外开放时必须设置 secret。', href: '/config/general/', more: '通用字段' },
+    ],
+  },
+  {
+    name: 'DNS 与诊断',
+    terms: [
+      { id: 'fake-ip', term: 'fake-ip', def: 'DNS 的一种工作方式：内核先给域名返回一个占位 IP，等连接真正建立时再按域名匹配规则，从而避开本地 DNS 污染。', href: '/config/dns/', more: 'DNS' },
+      { id: 'redir-host', term: 'redir-host', def: 'DNS 的另一种工作方式：返回真实解析到的 IP。兼容性好，但更容易受到 DNS 污染的影响。', href: '/config/dns/', more: 'DNS' },
+      { id: 'dns-pollution', term: 'DNS 污染', def: '域名被解析到错误的 IP，导致连接失败或被引向别处。表现为个别网站打不开而其他正常。', href: '/errors/dns-resolve-failed/', more: 'dns resolve failed' },
+      { id: 'dns-override', term: 'DNS 覆写', def: '客户端里的一个开关：用客户端自带的 DNS 设置替换订阅里的 dns 段。', href: '/guides/dns-override/', more: 'DNS 覆写要不要开' },
+      { id: 'sniffer', term: '域名嗅探', en: 'sniffer', def: '从流量内容里还原出域名，解决只拿到 IP 时域名规则匹配不上的问题。', href: '/config/sniffer/', more: 'sniffer' },
+      { id: 'latency', term: '延迟测试', def: '客户端通过节点访问一个测试地址并计时。它只反映这一次请求的往返耗时，不代表下载速度。全部超时不一定是节点坏了。', href: '/errors/all-nodes-timeout/', more: '节点全部超时' },
+      { id: 'timeout', term: '超时', en: 'timeout', def: '在规定时间内没有等到响应。出现在延迟测试里通常是节点或网络问题，出现在订阅更新里通常是订阅地址访问不了。', href: '/errors/log-errors/', more: '日志常见报错解读' },
+    ],
+  },
+];
+const all = groups.flatMap((g) => g.terms);
+const crumbs = [{ name: '术语表', href: '/glossary/' }];
+const jsonld = [
+  {
+    '@type': 'DefinedTermSet',
+    name: 'Clash 术语表',
+    url: abs('/glossary/'),
+    inLanguage: 'zh-CN',
+    hasDefinedTerm: all.map((t) => ({ '@type': 'DefinedTerm', name: t.term, description: t.def, url: abs(`/glossary/#${t.id}`) })),
+  },
+];
+---
+<Base title="Clash 术语表：代理组、规则、TUN、fake-ip 是什么意思" description={`Clash 术语表收录 ${all.length} 个常见名词的一句话解释：内核、mihomo、订阅、代理组、url-test、规则集、MATCH、系统代理、TUN 模式、服务模式、fake-ip、DNS 覆写、域名嗅探等，并指向对应的详细页面。`} path="/glossary/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 术语表" sub={`${all.length} 个在教程和客户端界面里反复出现的名词，每个用一两句话讲清楚，并指向详细说明。`} crumbs={crumbs} />
+  <div class="wrap doc">
+    <article>
+      {groups.map((g) => (
+        <section style="margin-bottom:40px" aria-label={g.name}>
+          <h2 id={`g-${groups.indexOf(g)}`} style="font-size:24px;margin-bottom:14px">{g.name}</h2>
+          <dl class="terms">
+            {g.terms.map((t) => (
+              <div class="term" id={t.id}>
+                <dt>{t.term}{t.en && <span>{t.en}</span>}</dt>
+                <dd>{t.def}{t.href && <> <a href={t.href}>{t.more} →</a></>}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </article>
+    <aside class="toc" aria-label="分类">
+      <strong>分类</strong>
+      <ol>{groups.map((g, i) => <li><a href={`#g-${i}`}>{g.name}</a></li>)}</ol>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .terms { margin: 0; display: grid; gap: 10px; }
+  .term { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; scroll-margin-top: 84px; }
+  .term:target { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+  .term dt { font-weight: 700; font-size: 17px; }
+  .term dt span { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 10px; font-family: var(--mono); }
+  .term dd { margin: 4px 0 0; color: #3a4052; }
+</style>

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+# 站长提交的原始资料：仅本地使用，不公开
+source/
+reports/
+.env
+*.log

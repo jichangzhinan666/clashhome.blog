@@ -1,0 +1,6 @@
+---
+// 全站唯一的推广链接出口：统一 rel、统一“推广”标识。
+interface Props { href: string; label: string }
+const { href, label } = Astro.props;
+---
+<a class="aff" href={href} rel="sponsored nofollow noopener" target="_blank">{label}<span class="tag ad">推广</span></a>

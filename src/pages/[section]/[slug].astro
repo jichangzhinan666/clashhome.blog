@@ -1,0 +1,152 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import Faq from '../../components/Faq.astro';
+import { ENTRIES, SECTION_META, titleOf, type Entry } from '../../lib/content';
+import { SITE, abs, repoInfo, repoStatus, repoLink, repoLicense, REPO_NOTES, fmtDate, SNAPSHOT_DATE } from '../../lib/site';
+
+export function getStaticPaths() {
+  return ENTRIES.map((entry) => ({ params: { section: entry.section, slug: entry.slug }, props: { entry } }));
+}
+const { entry } = Astro.props as { entry: Entry };
+const { fm, Content, headings, section, url } = entry;
+const meta = SECTION_META[section];
+const crumbs = [
+  { name: meta.label, href: meta.href },
+  { name: fm.title, href: url },
+];
+const toc = headings.filter((h) => h.depth === 2);
+const faq = fm.faq ?? [];
+const related = (fm.related ?? []).filter((u) => u !== url);
+
+const repo = section === 'clients' && fm.repo ? repoInfo(fm.repo) : null;
+const status = section === 'clients' && fm.repo ? repoStatus(fm.repo) : null;
+const repoUrl = section === 'clients' && fm.repo ? repoLink(fm.repo) : null;
+const license = section === 'clients' && fm.repo ? repoLicense(fm.repo) : null;
+
+const jsonld: Record<string, unknown>[] = [
+  {
+    '@type': meta.schema,
+    headline: fm.title,
+    description: fm.description,
+    inLanguage: 'zh-CN',
+    datePublished: fm.date,
+    dateModified: fm.updated,
+    mainEntityOfPage: abs(url),
+    author: { '@type': 'Person', name: SITE.author.name, url: abs('/about/') },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url, logo: { '@type': 'ImageObject', url: abs('/logo-512.png') } },
+    image: abs('/og.png'),
+    keywords: fm.keywords?.join(', '),
+  },
+];
+if (faq.length) {
+  jsonld.push({
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  });
+}
+---
+<Base title={fm.seoTitle} description={fm.description} path={url} ogType="article" crumbs={crumbs} jsonld={jsonld} published={fm.date} modified={fm.updated}>
+  <PageHead title={fm.title} crumbs={crumbs}>
+    <div class="byline">
+      <span>作者：<a href="/about/">{SITE.author.name}</a></span>
+      <span>更新：<time datetime={fm.updated}>{fm.updated}</time></span>
+      {section === 'errors' && fm.category && <span>分类：{fm.category}</span>}
+    </div>
+  </PageHead>
+
+  <div class="wrap doc">
+    <article>
+      {fm.summary && (
+        <div class="answer">
+          <strong>先说结论</strong>
+          <p>{fm.summary}</p>
+        </div>
+      )}
+
+      {section === 'errors' && fm.signatures?.length && (
+        <section class="panel" aria-label="对应的报错原文">
+          <h2>这一页对应的报错原文或现象</h2>
+          <ul class="chips">
+            {fm.signatures.map((s) => <li><span class="sig">{s}</span></li>)}
+          </ul>
+        </section>
+      )}
+
+      {section === 'config' && fm.keys?.length && (
+        <section class="panel" aria-label="本页字段">
+          <h2>本页讲到的字段</h2>
+          <ul class="chips">
+            {fm.keys.map((k) => <li><span class="keychip">{k}</span></li>)}
+          </ul>
+        </section>
+      )}
+
+      {section === 'clients' && (
+        <section class="panel" aria-label="项目现状">
+          <h2>项目现状（GitHub 公开数据，{SNAPSHOT_DATE} 核对）</h2>
+          <dl>
+            <dt>类型</dt><dd>{fm.kind ?? '—'}</dd>
+            <dt>平台</dt><dd>{fm.platforms?.join('、') ?? '—'}</dd>
+            {fm.repo ? (
+              <>
+                <dt>维护状态</dt><dd><span class={`tag ${status!.tone}`}>{status!.label}</span></dd>
+                <dt>官方仓库</dt>
+                <dd>{repoUrl ? <a href={repoUrl} rel="noopener" target="_blank">github.com/{repo!.fullName}</a> : <span>github.com/{fm.repo}（该地址当前返回 404）</span>}{repo?.renamed && <span>（原地址 {fm.repo} 现跳转至此）</span>}</dd>
+                {repo?.exists && <><dt>最新正式版</dt><dd>{repo.latest ? `${repo.latest.tag}（发布于 ${fmtDate(repo.latest.publishedAt)}）` : '未发布正式版'}</dd></>}
+                {repo?.exists && <><dt>最近代码提交</dt><dd>{fmtDate(repo.pushedAt)}</dd></>}
+                {repo?.exists && license && <><dt>开源许可</dt><dd>{license}</dd></>}
+                {REPO_NOTES[fm.repo] && <><dt>说明</dt><dd>{REPO_NOTES[fm.repo].note}</dd></>}
+              </>
+            ) : (
+              <><dt>来源</dt><dd>闭源应用，不在 GitHub 快照范围内</dd></>
+            )}
+          </dl>
+        </section>
+      )}
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <Faq items={faq} />
+
+      {related.length > 0 && (
+        <section class="related" aria-label="相关阅读">
+          <h2>接着看</h2>
+          <ul class="linklist">
+            {related.map((u) => <li><a href={u}><span>{titleOf(u)}</span><small>{u.split('/')[1] === 'errors' ? '排错' : u.split('/')[1] === 'config' ? '配置' : u.split('/')[1] === 'clients' ? '客户端' : u.split('/')[1] === 'guides' ? '指南' : '站内'}</small></a></li>)}
+          </ul>
+        </section>
+      )}
+
+      {section !== 'clients' && (
+        <section class="subscribe-box" aria-label="订阅资料">
+          <div>
+            <h2>还没有可用的 Clash 订阅？</h2>
+            <p>本站把 34 家机场的 Clash 订阅获取方式、协议与内核要求整理成了一张对照表，含推广链接并已标注。</p>
+          </div>
+          <a class="btn btn-primary" href="/airports/">看订阅方式对照</a>
+        </section>
+      )}
+
+      <AuthorCard />
+      <p class="note">本页为独立整理的技术资料，客户端界面文字可能随版本变化；配置字段以 <a href="https://wiki.metacubex.one/config/" rel="noopener" target="_blank">mihomo 官方文档</a>为准。发现错误请参考<a href="/methodology/">资料来源与方法</a>中的更正说明。</p>
+    </article>
+
+    <aside class="toc" aria-label="本页目录">
+      <strong>本页目录</strong>
+      <ol>
+        {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        {faq.length > 0 && <li><a href="#faq">常见追问</a></li>}
+      </ol>
+      <div class="aside-box">
+        <strong>同栏目</strong>
+        <ol>
+          {ENTRIES.filter((e) => e.section === section && e.url !== url).slice(0, 6).map((e) => <li><a href={e.url}>{e.fm.title}</a></li>)}
+        </ol>
+      </div>
+    </aside>
+  </div>
+</Base>

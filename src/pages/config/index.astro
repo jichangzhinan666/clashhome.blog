@@ -1,0 +1,60 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Faq from '../../components/Faq.astro';
+import { bySection } from '../../lib/content';
+import { abs } from '../../lib/site';
+
+const pages = bySection('config').sort((a, b) => (a.fm.order ?? 99) - (b.fm.order ?? 99));
+const crumbs = [{ name: '配置手册', href: '/config/' }];
+const faq = [
+  { q: 'Clash 配置文件是什么格式？', a: 'Clash 配置文件是一份 YAML 文本，通常叫 config.yaml。它用缩进表示层级，由通用字段、dns、tun、proxies、proxy-groups、rules 等几段组成。机场给的“Clash 订阅链接”下载下来就是这样一份文件。' },
+  { q: '我需要自己手写配置文件吗？', a: '大多数人不需要。节点和代理组由订阅下发，自己要改的通常只有规则、DNS、端口这几处，而且应该写在客户端的覆写功能里，而不是直接改订阅文件，否则下次更新订阅就会被覆盖。' },
+  { q: '这份手册依据的是哪个内核？', a: '依据的是目前社区主流的 mihomo 内核（原 Clash Meta）。原版 Clash 内核的仓库已经不存在，新协议和新字段只在 mihomo 里有。字段细节以 mihomo 官方文档为准。' },
+];
+const jsonld = [
+  { '@type': 'CollectionPage', name: 'Clash 配置手册', url: abs('/config/'), description: '逐段、逐字段讲解 Clash（mihomo 内核）配置文件 config.yaml。', inLanguage: 'zh-CN' },
+  { '@type': 'ItemList', itemListElement: pages.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.fm.title, url: abs(e.url) })) },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title="Clash 配置文件手册：config.yaml 逐字段讲解" description={`Clash 配置手册共 ${pages.length} 页，按 config.yaml 的结构逐段讲解：通用字段、proxies、代理组、规则与规则集、DNS、TUN、嗅探和覆写，附一份带注释的最小配置模板。以 mihomo 内核为准。`} path="/config/" crumbs={crumbs} jsonld={jsonld}>
+  <PageHead title="Clash 配置手册：config.yaml 每一段在做什么" sub="按配置文件自上而下的顺序，一段一页。每个字段讲清楚：它管什么、能填什么、什么时候才需要改。依据 mihomo（原 Clash Meta）内核。" crumbs={crumbs} />
+
+  <div class="wrap section" style="padding-top:36px">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>页面</th><th>涉及字段</th></tr></thead>
+        <tbody>
+          {pages.map((e, i) => (
+            <tr>
+              <td class="num-cell">{String(i + 1).padStart(2, '0')}</td>
+              <td><a href={e.url}><strong>{e.fm.title}</strong></a><br /><span style="color:var(--muted);font-size:13.5px">{e.fm.summary}</span></td>
+              <td><ul class="chips">{(e.fm.keys ?? []).slice(0, 6).map((k) => <li><span class="keychip">{k}</span></li>)}</ul></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <section class="prose" style="margin-top:44px" aria-label="怎么读这份手册">
+      <h2>一次请求在配置里走过的路</h2>
+      <p>读配置文件最省力的办法，是顺着一次请求的路径看。浏览器发出一个请求后，依次经过：</p>
+      <ol>
+        <li><strong>入口</strong>：请求从系统代理端口（<code>mixed-port</code>）或 TUN 虚拟网卡进入内核。见 <a href="/config/general/">通用字段</a> 与 <a href="/config/tun/">TUN</a>。</li>
+        <li><strong>解析</strong>：内核按 <code>dns</code> 段的设置处理域名，必要时用 <a href="/config/sniffer/">嗅探</a> 从流量里还原域名。见 <a href="/config/dns/">DNS</a>。</li>
+        <li><strong>匹配</strong>：从上到下逐条比对 <code>rules</code>，第一条命中的规则决定这次请求交给哪个策略。见 <a href="/config/rules/">规则</a> 与 <a href="/config/rule-providers/">规则集</a>。</li>
+        <li><strong>选路</strong>：策略如果是一个代理组，就由代理组按自己的类型选出一个节点。见 <a href="/config/proxy-groups/">代理组</a>。</li>
+        <li><strong>出口</strong>：流量经由 <code>proxies</code> 里对应的节点发出去，或者 <code>DIRECT</code> 直连。见 <a href="/config/proxies/">节点</a>。</li>
+      </ol>
+      <p>所以排错时也可以倒着问：流量进来了吗？域名解析对了吗？命中的是哪条规则？代理组里选的是哪个节点？节点本身通不通？对应的排查页面都在 <a href="/errors/">排错库</a>。</p>
+      <h2>两个配套工具</h2>
+      <ul>
+        <li><a href="/tools/rule-match/">规则命中模拟器</a>：贴一段 rules，输入域名或 IP，看它会被哪一条规则接走。</li>
+        <li><a href="/tools/config-builder/">配置片段生成器</a>：勾选需要的功能，生成带注释的通用字段、DNS、TUN 片段，可直接用于覆写。</li>
+      </ul>
+    </section>
+
+    <Faq items={faq} heading="关于配置文件" />
+  </div>
+</Base>

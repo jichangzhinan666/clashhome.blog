@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { BRANDS, BRAND_META, AFFILIATED_SLUGS } from '../lib/site';
+
+const crumbs = [{ name: '推广关系披露', href: '/disclosure/' }];
+const affiliated = BRANDS.filter((b) => AFFILIATED_SLUGS.includes(b.slug));
+---
+<Base title="推广关系披露：推广链接、关联品牌与内容边界" description="Clash之家的商业关系说明：首页推荐区块与机场栏目中 34 家品牌的官网链接均为推广链接并标注“推广”，个别品牌与本站运营方存在关联；技术内容不含推广链接，本站不做排名与评分。" path="/disclosure/" crumbs={crumbs}>
+  <PageHead title="推广关系披露" sub="本站哪些地方有商业关系、以什么形式出现、对内容有什么影响，都写在这一页。" crumbs={crumbs} />
+  <div class="wrap doc single">
+    <article class="prose">
+      <h2>推广链接</h2>
+      <p>本站 <a href="/airports/">机场订阅</a> 栏目收录了 {BRANDS.length} 家机场品牌，首页底部的“推荐机场”区块列出的也是这 {BRANDS.length} 家。首页区块、对照表和品牌页里指向品牌官网的链接都是<strong>推广链接</strong>：你通过这些链接注册或购买，本站可能从对应品牌获得佣金。首页所说的“推荐”，指的是本站推广合作的品牌，不是测试或评比得出的结论。</p>
+      <ul>
+        <li>每一个推广链接旁边都有“推广”字样的标识。</li>
+        <li>推广链接在代码中统一标记为 <code>rel="sponsored nofollow noopener"</code>。</li>
+        <li>推广链接只出现在首页的推荐机场区块和机场栏目。排错库、配置手册、指南、客户端和工具页面的正文里没有推广链接。</li>
+      </ul>
+
+      <h2>关联品牌</h2>
+      {affiliated.length > 0 ? (
+        <p>除推广佣金外，<strong>{affiliated.map((b) => b.name).join('、')}</strong>与本站运营方存在关联。本站对{affiliated.length > 1 ? '这些品牌' : '该品牌'}的介绍不属于第三方独立评测，首页区块、对照表和对应的品牌页上都有“关联”标注。</p>
+      ) : (
+        <p>目前没有需要单独披露的关联品牌。如果本站运营方与某一品牌存在运营、雇佣等更密切的关系，会在这里和该品牌页面上注明。</p>
+      )}
+
+      <h2>商业关系对内容的影响</h2>
+      <p>商业关系会影响“本站收录了哪些品牌”：首页和机场栏目里的品牌来自站长提供的资料库，都与本站有推广合作，没有合作的品牌不在其中。所以这张表<strong>不是对市场的完整调查</strong>，也不应被理解为“只有这些机场值得考虑”。</p>
+      <p>为了不让商业关系进一步影响判断，本站在首页区块和机场栏目里给自己定了几条限制：</p>
+      <ul>
+        <li>不排名、不评分、不使用“最好”“最稳”“首选”之类的结论性用语。</li>
+        <li>表格顺序沿用原始资料的编号，并在页面上说明这不是排名。</li>
+        <li>不发布测速数据，不写使用体验，不引用用户评价。</li>
+        <li>不展示优惠码；价格只以“原始资料记录”的形式照搬，并提示以官网结算页为准。</li>
+        <li>字段照搬原始资料，缺失的写“未收录”，由本站推导的内容（如“内核要求”）单独注明是推导。</li>
+      </ul>
+
+      <h2>资料的可靠程度</h2>
+      <p>品牌资料由站长提供，原始日期 {BRAND_META.sourceDate}。本站没有逐家重新核实，也没有取得官网后台或订单层面的证据。因此品牌页上的协议、设备数、订阅政策和套餐，都只能视为<strong>历史记录</strong>，不等于当前有效的官方承诺。购买前请以品牌官网和客服的答复为准。</p>
+
+      <h2>没有商业关系的部分</h2>
+      <p>本站与 Clash、mihomo 以及任何 Clash 客户端项目都没有隶属或合作关系。<a href="/clients/">客户端</a>页面里指向 GitHub 的链接不是推广链接，本站不会因为你下载或使用某个客户端获得任何收益。</p>
+    </article>
+  </div>
+</Base>

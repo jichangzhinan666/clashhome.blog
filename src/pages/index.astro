@@ -1,0 +1,211 @@
+---
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import AuthorCard from '../components/AuthorCard.astro';
+import AffLink from '../components/AffLink.astro';
+import { bySection, clientName } from '../lib/content';
+import { SITE, BRANDS, BRAND_META, SUB_ACCESS_LABEL, isAffiliated, abs, repoInfo, repoStatus, fmtDate, SNAPSHOT_DATE } from '../lib/site';
+
+const errors = bySection('errors');
+const config = bySection('config').sort((a, b) => (a.fm.order ?? 99) - (b.fm.order ?? 99));
+const guides = bySection('guides');
+const clients = bySection('clients');
+
+const logSlugs = ['cannot-switch-profile', 'unsupport-proxy-type', 'yaml-unmarshal-errors', 'subscription-update-failed', 'port-in-use', 'dns-resolve-failed'];
+const logs = logSlugs.map((s) => errors.find((e) => e.slug === s)).filter(Boolean) as typeof errors;
+const hotErrors = ['subscription-import-failed', 'all-nodes-timeout', 'connected-but-no-internet', 'tun-no-internet', 'system-proxy-not-working', 'proxy-group-empty'].map((s) => errors.find((e) => e.slug === s)).filter(Boolean) as typeof errors;
+const startGuides = ['what-is-clash', 'how-to-use-clash', 'choose-client', 'clash-official-website', 'rule-global-direct', 'tun-mode'].map((s) => guides.find((e) => e.slug === s)).filter(Boolean) as typeof guides;
+const clientRows = ['clash-verge-rev', 'clash-party', 'flclash', 'clash-meta-for-android', 'clash-mi', 'clash-for-windows'].map((s) => clients.find((e) => e.slug === s)).filter(Boolean) as typeof clients;
+
+const nHidden = BRANDS.filter((b) => b.subAccessType === 'hidden').length;
+const nAfter = BRANDS.filter((b) => b.subAccessType === 'after-purchase').length;
+const nProto = BRANDS.filter((b) => b.protocols.length > 0).length;
+const nMihomo = BRANDS.filter((b) => b.needsMihomo).length;
+// 首页机场区块：全部来自 brands.json，顺序为资料编号；有协议字段的才有品牌页。
+const detailBrands = BRANDS.filter((b) => b.hasDetail);
+const restBrands = BRANDS.filter((b) => !b.hasDetail);
+
+const faq = [
+  { q: 'Clash之家是 Clash 的官网吗？', a: '不是。Clash之家是独立的第三方中文资料站，和任何 Clash 客户端项目都没有隶属关系，也不提供安装包下载或镜像。Clash 本身没有统一的官网，各客户端的发布地址是各自的 GitHub 仓库，本站的客户端页面逐个列出了这些地址。' },
+  { q: 'Clash 是什么？', a: 'Clash 是一类基于规则分流的开源代理工具的统称，由内核、图形客户端和订阅配置三层组成。内核负责按规则转发流量，目前社区主要使用 mihomo 内核；图形客户端负责界面；订阅则提供节点和规则。Clash 本身不提供节点。' },
+  { q: '导入订阅时提示“无法切换到此配置文件”怎么办？', a: '这句话只是外层提示，真正的原因在它后面的那半句英文里，例如 yaml: unmarshal errors 或 proxy 0: unsupport proxy type。把后半句复制到本站排错库的搜索框，就能定位到对应的原因和解决步骤。' },
+  { q: 'Clash for Windows 还能用吗？', a: 'Clash for Windows 的 GitHub 仓库地址已经不存在，软件不再更新，也不认识 VLESS、Hysteria2 等新协议。已安装的旧版本或许还能运行，但不建议新装，网上流传的安装包也无法确认来源。建议迁移到仍在维护的客户端。' },
+  { q: '系统代理和 TUN 模式有什么区别？', a: '系统代理只对愿意读取系统代理设置的程序生效，例如浏览器；TUN 模式创建一块虚拟网卡，接管设备上几乎全部流量，游戏和命令行程序也能走代理，但需要管理员权限，配置也更容易出错。' },
+  { q: '首页推荐的机场是排名吗？', a: '不是。首页和机场栏目列出的是本站推广合作的机场，只整理与 Clash 相关的事实：订阅链接怎么拿、节点是什么协议、需要什么内核。本站没有做过测速和评分，排列顺序是资料编号，不代表优劣。相关链接是推广链接，已逐个标注。' },
+];
+
+const jsonld = [
+  { '@type': 'WebSite', '@id': abs('/#website'), name: SITE.name, alternateName: ['Clash 之家', 'clashhome'], url: SITE.url, inLanguage: 'zh-CN', description: SITE.description, publisher: { '@id': abs('/#org') } },
+  { '@type': 'Organization', '@id': abs('/#org'), name: SITE.name, url: SITE.url, logo: { '@type': 'ImageObject', url: abs('/logo-512.png') }, founder: { '@type': 'Person', name: SITE.author.name, url: abs('/about/') } },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title={SITE.title} description={SITE.description} path="/" jsonld={jsonld}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow"><span>独立第三方资料站</span><span>非客户端官网</span><span>不提供安装包</span></div>
+        <h1>Clash之家：把 Clash 的<em>配置、订阅和报错</em>一次弄明白</h1>
+        <p class="lead">贴上报错原文，直接查到原因；翻开配置手册，逐个字段看懂 config.yaml。客户端的官方地址和维护现状，逐项对过 GitHub。</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="/errors/">去查我的报错</a>
+          <a class="btn btn-ghost" href="/config/">读配置手册</a>
+        </div>
+        <ul class="stats">
+          <li><b>{errors.length}</b><span>类报错与现象</span></li>
+          <li><b>{config.length}</b><span>页配置手册</span></li>
+          <li><b>{clients.length}</b><span>个客户端现状</span></li>
+          <li><b>{BRANDS.length}</b><span>家机场订阅方式</span></li>
+        </ul>
+      </div>
+      <div class="logcard" aria-label="常见报错示例">
+        <div class="logcard-bar"><i></i><i></i><i></i><span>日志里的这一行，是什么意思？</span></div>
+        <ul class="loglist">
+          {logs.map((e) => (
+            <li><a href={e.url}><code>{e.fm.signatures?.[0]}</code><span>{e.fm.title}</span></a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head"><div><div class="kicker">本站做什么</div><h2>四件事，都围绕“把 Clash 用明白”</h2><p>网上不缺“Clash 下载”和“一键教程”。缺的是出了问题时能查到原因的地方，这是 Clash之家想补上的部分。</p></div></div>
+      <div class="grid g4">
+        <a class="card pillar" href="/errors/"><span class="num">01 / 排错库</span><h3>按报错原文查原因</h3><p>每一页对应一类报错或现象，按“现象、最可能的原因、逐步排查”来写，告诉你每一步看到什么算正常。</p></a>
+        <a class="card pillar" href="/config/"><span class="num">02 / 配置手册</span><h3>逐字段讲 config.yaml</h3><p>通用字段、代理组、规则、DNS、TUN、嗅探、覆写。每个字段说清楚管什么、能填什么、何时才需要改。</p></a>
+        <a class="card pillar" href="/tools/"><span class="num">03 / 本地工具</span><h3>规则命中与配置生成</h3><p>测试一个域名会被哪条规则接走；勾选功能生成带注释的配置片段。全部在浏览器本地计算，不上传。</p></a>
+        <a class="card pillar" href="/clients/"><span class="num">04 / 客户端现状</span><h3>官方地址与维护状态</h3><p>哪些项目还在更新、哪些已归档或消失、最新版本是哪个，逐项取自 GitHub 公开数据并标注核对日期。</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head"><div><div class="kicker">排错库</div><h2>最常遇到的 Clash 问题</h2><p>不确定属于哪一类？先看问题发生在哪一层：订阅没拉下来、配置读不懂、节点连不上，还是流量没有进入 Clash。</p></div><a class="more" href="/errors/">全部 {errors.length} 类 →</a></div>
+      <div class="grid g3">
+        {hotErrors.map((e) => (
+          <a class="card" href={e.url}>
+            <h3>{e.fm.title}</h3>
+            <p>{e.fm.summary}</p>
+            <span class="meta">{e.fm.category}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head"><div><div class="kicker">配置手册</div><h2>一份 Clash 配置文件，从上到下读一遍</h2><p>依据社区主流的 mihomo 内核（原 Clash Meta）。顺着一次请求走过的路径看：入口、解析、匹配规则、选节点、出口。</p></div><a class="more" href="/config/">手册目录 →</a></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>段落</th><th>讲什么</th><th>字段举例</th></tr></thead>
+          <tbody>
+            {config.map((e) => (
+              <tr>
+                <td style="white-space:nowrap"><a href={e.url}><strong>{e.slug}</strong></a></td>
+                <td>{e.fm.title}</td>
+                <td><ul class="chips">{(e.fm.keys ?? []).slice(0, 4).map((k) => <li><span class="keychip">{k}</span></li>)}</ul></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="cta" style="margin-top:18px">
+        <a class="btn btn-light" href="/tools/rule-match/">规则命中模拟器</a>
+        <a class="btn btn-light" href="/tools/config-builder/">配置片段生成器</a>
+        <a class="btn btn-light" href="/glossary/">术语表</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dark">
+    <div class="wrap">
+      <div class="section-head"><div><div class="kicker">客户端现状 · {SNAPSHOT_DATE} 核对</div><h2>Clash 没有“官网”，只有各项目的 GitHub 仓库</h2><p>原版 Clash 内核和 Clash for Windows 的仓库地址都已不存在。下面是仍在维护的主要客户端，数据取自 GitHub 公开接口。</p></div><a class="more" href="/clients/" style="color:var(--amber)">完整列表 →</a></div>
+      <div class="table-wrap" style="background:var(--ink-2);border-color:#2a3652">
+        <table style="color:#dbe1ee">
+          <thead><tr><th style="background:#131b2c;color:#c4cce0">客户端</th><th style="background:#131b2c;color:#c4cce0">平台</th><th style="background:#131b2c;color:#c4cce0">状态</th><th style="background:#131b2c;color:#c4cce0">最新正式版</th></tr></thead>
+          <tbody>
+            {clientRows.map((e) => {
+              const r = e.fm.repo ? repoInfo(e.fm.repo) : null;
+              const st = e.fm.repo ? repoStatus(e.fm.repo) : { label: '—', tone: 'warn' };
+              return (
+                <tr>
+                  <td style="border-color:#253048"><a href={e.url} style="color:#fff;font-weight:700">{clientName(e)}</a></td>
+                  <td style="border-color:#253048">{e.fm.platforms?.join('、')}</td>
+                  <td style="border-color:#253048"><span class={`tag ${st.tone}`}>{st.label}</span></td>
+                  <td style="border-color:#253048" class="num-cell">{r?.exists && r.latest ? `${r.latest.tag} · ${fmtDate(r.latest.publishedAt)}` : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head"><div><div class="kicker">指南</div><h2>第一次用 Clash，从这几篇开始</h2></div><a class="more" href="/guides/">全部 {guides.length} 篇 →</a></div>
+      <div class="grid g3">
+        {startGuides.map((e) => (
+          <a class="card" href={e.url}><h3>{e.fm.title}</h3><p>{e.fm.summary}</p></a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="airports">
+    <div class="wrap">
+      <div class="section-head"><div><div class="kicker">顺便推荐 · 含推广链接</div><h2>配置弄明白了，还缺一份订阅：本站推荐的 Clash 机场</h2><p>Clash 本身不带节点，配置写得再好也需要一份订阅才能用。下面是本站推广合作的 {BRANDS.length} 家机场，按“在 Clash 里用需要什么”整理：节点协议、内核要求、订阅链接怎么拿。</p></div><a class="more" href="/airports/">看完整对照表 →</a></div>
+      <p class="note" style="margin-top:0"><strong>看之前先知道：</strong>“前往官网”是推广链接，通过它注册或购买，本站可能获得佣金，见<a href="/disclosure/">推广关系披露</a>。资料由站长提供（原始日期 {BRAND_META.sourceDate}），本站没有逐家复核，也没有做过测速；排列顺序是资料编号，不是名次。</p>
+      <div class="grid g3">
+        <div class="card"><h3>没有一家在用户中心直接给订阅链接</h3><p>{nHidden} 家需要向客服索取，{nAfter} 家购买后联系客服开通。它们默认的用法是官方客户端加账号登录。</p></div>
+        <div class="card"><h3>多数订阅需要 mihomo 内核</h3><p>有协议记录的 {nProto} 家里，{nMihomo} 家含 VLESS 等新协议。用旧内核的客户端导入会直接报错。</p></div>
+        <div class="card"><h3>付款前有五个问题要问客服</h3><p>当前套餐能否申请订阅、给什么格式、什么协议、怎么重置、设备数怎么算，<a href="/airports/#ask">问清楚再下单</a>。</p></div>
+      </div>
+
+      <h3 class="brand-head">有协议记录的 {detailBrands.length} 家：能判断你的客户端读不读得懂</h3>
+      <div class="grid g4">
+        {detailBrands.map((b) => (
+          <div class="card bcard">
+            <h4><a href={`/airports/${b.slug}/`}>{b.name}</a>{isAffiliated(b.slug) && <span class="tag warn">关联</span>}</h4>
+            <ul class="chips">
+              <li><span class="tag">{b.protocolRaw}</span></li>
+              <li>{b.needsMihomo ? <span class="tag warn">需 mihomo 内核</span> : <span class="tag ok">新旧内核均可解析</span>}</li>
+            </ul>
+            <p>订阅链接：{SUB_ACCESS_LABEL[b.subAccessType]}</p>
+            <div class="links">
+              <a href={`/airports/${b.slug}/`}>在 Clash 里怎么用</a>
+              {b.affUrl && <AffLink href={b.affUrl} label="前往官网" />}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <h3 class="brand-head">资料里没有协议记录的 {restBrands.length} 家</h3>
+      <p class="hint" style="margin-top:0">协议未收录，本站无法判断内核要求，购买前请向客服确认节点协议和订阅获取方式。</p>
+      <ul class="brand-rest">
+        {restBrands.map((b) => (
+          <li>{b.affUrl ? <AffLink href={b.affUrl} label={b.name} /> : b.name}</li>
+        ))}
+      </ul>
+      <p class="hint">“关联”表示该品牌与本站运营方存在关联，相关介绍不属于第三方独立评测。拿到订阅之后怎么导入，见 <a href="/guides/how-to-use-clash/">Clash 怎么用</a>；导不进去，看 <a href="/errors/subscription-import-failed/">订阅导入失败</a>。</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap" style="max-width:820px">
+      <div class="prose">
+        <h2>关于 Clash之家</h2>
+        <p>Clash之家（clashhome.blog）是一个只讲 Clash 的中文资料站。它不做下载站，也不给机场排名次，而是专注在一件更具体的事情上：<strong>当 Clash 不按你想的那样工作时，帮你弄清楚原因</strong>。</p>
+        <p>站内内容分为四块。<a href="/errors/">排错库</a>按报错原文和现象组织，适合带着问题来查；<a href="/config/">配置手册</a>按配置文件的结构组织，适合想系统弄懂的人；<a href="/guides/">指南</a>讲概念和上手流程；<a href="/clients/">客户端</a>页面记录各项目的官方地址和维护现状。所有配置字段以 mihomo 内核的官方文档为依据，客户端的版本与状态取自 GitHub 公开数据并标注核对日期。</p>
+        <p>本站有几条不做的事：不虚构测速和评分，不写没有依据的“亲测有效”，不把推广内容伪装成测评。首页的机场推荐和<a href="/airports/">机场栏目</a>含推广链接，每一个都标注了“推广”，商业关系写在<a href="/disclosure/">披露页</a>；资料怎么来的、哪些没有核实，写在<a href="/methodology/">资料来源与方法</a>。使用代理工具请遵守所在地法律法规与所在网络的使用规定。</p>
+      </div>
+      <Faq items={faq} heading="常见问题" />
+      <AuthorCard />
+    </div>
+  </section>
+</Base>

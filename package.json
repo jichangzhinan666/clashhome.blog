@@ -1,0 +1,28 @@
+{
+  "name": "clashhome-blog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Clash之家 clashhome.blog - Clash 配置与排错资料站（Astro 静态站）",
+  "scripts": {
+    "import": "node scripts/import-brands.mjs",
+    "clients": "node scripts/fetch-clients.mjs",
+    "dev": "npm run import && astro dev",
+    "build": "npm run import && astro build",
+    "preview": "astro preview",
+    "audit": "node scripts/audit.mjs",
+    "docs": "node scripts/make-docs.mjs",
+    "verify": "npm run build && npm run audit && npm run docs",
+    "indexnow": "node scripts/indexnow.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.5.1"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

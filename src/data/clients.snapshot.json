@@ -1,0 +1,286 @@
+{
+  "fetchedAt": "2026-12-16T14:16:41.982Z",
+  "source": "api.github.com",
+  "repos": {
+    "MetaCubeX/mihomo": {
+      "exists": true,
+      "fullName": "MetaCubeX/mihomo",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-16T13:57:30Z",
+      "stars": 36723,
+      "license": "MIT",
+      "description": "A simple Python Pydantic model for Honkai: Star Rail parsed data from the Mihomo API.",
+      "homepage": "https://wiki.metacubex.one",
+      "latest": {
+        "tag": "v1.19.35",
+        "publishedAt": "2026-12-12T09:47:27Z",
+        "prerelease": false
+      }
+    },
+    "clash-verge-rev/clash-verge-rev": {
+      "exists": true,
+      "fullName": "clash-verge-rev/clash-verge-rev",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-16T11:24:45Z",
+      "stars": 165081,
+      "license": "GPL-3.0",
+      "description": "A modern GUI client based on Tauri, designed to run in Windows, macOS and Linux for tailored proxy experience",
+      "homepage": "https://www.clashverge.dev",
+      "latest": {
+        "tag": "v2.6.0",
+        "publishedAt": "2026-12-15T10:03:04Z",
+        "prerelease": false
+      }
+    },
+    "mihomo-party-org/clash-party": {
+      "exists": true,
+      "fullName": "mihomo-party-org/clash-party",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-15T21:50:24Z",
+      "stars": 27602,
+      "license": "GPL-3.0",
+      "description": ":electron: Another Mihomo GUI. ",
+      "homepage": "https://clashparty.org",
+      "latest": {
+        "tag": "v2.0.5",
+        "publishedAt": "2026-11-20T04:09:45Z",
+        "prerelease": false
+      }
+    },
+    "chen08209/FlClash": {
+      "exists": true,
+      "fullName": "concord-net/FlClash",
+      "renamed": true,
+      "archived": false,
+      "pushedAt": "2026-12-15T10:06:44Z",
+      "stars": 70140,
+      "license": "GPL-3.0",
+      "description": "A multi-platform proxy client based on ClashMeta,simple and easy to use, open-source and ad-free.",
+      "homepage": "https://concord-net.github.io/FlClash/",
+      "latest": {
+        "tag": "v0.9.6",
+        "publishedAt": "2026-12-15T10:39:25Z",
+        "prerelease": false
+      }
+    },
+    "MetaCubeX/ClashMetaForAndroid": {
+      "exists": true,
+      "fullName": "MetaCubeX/ClashMetaForAndroid",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-16T13:35:09Z",
+      "stars": 51548,
+      "license": "GPL-3.0",
+      "description": "A rule-based tunnel for Android.",
+      "homepage": "",
+      "latest": {
+        "tag": "v2.11.38",
+        "publishedAt": "2026-12-12T09:38:44Z",
+        "prerelease": false
+      }
+    },
+    "libnyanpasu/clash-nyanpasu": {
+      "exists": true,
+      "fullName": "libnyanpasu/clash-nyanpasu",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-16T13:54:20Z",
+      "stars": 13393,
+      "license": "GPL-3.0",
+      "description": "Clash Nyanpasu～(∠・ω< )⌒☆​",
+      "homepage": "https://nyanpasu.org",
+      "latest": {
+        "tag": "v2.0.1",
+        "publishedAt": "2026-10-31T07:45:15Z",
+        "prerelease": false
+      }
+    },
+    "MetaCubeX/ClashX.Meta": {
+      "exists": true,
+      "fullName": "MetaCubeX/ClashX.Meta",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-11-13T05:49:37Z",
+      "stars": 6409,
+      "license": "AGPL-3.0",
+      "description": "",
+      "homepage": "",
+      "latest": {
+        "tag": "v1.4.48",
+        "publishedAt": "2026-11-13T05:49:51Z",
+        "prerelease": false
+      }
+    },
+    "KaringX/clashmi": {
+      "exists": true,
+      "fullName": "KaringX/clashmi",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-16T03:04:23Z",
+      "stars": 11191,
+      "license": "GPL-3.0",
+      "description": "Clash Mihomo for iOS/MacOS/Android/Windows/Linux",
+      "homepage": "https://clashmi.app/",
+      "latest": {
+        "tag": "v1.0.34.2003",
+        "publishedAt": "2026-12-07T05:34:48Z",
+        "prerelease": false
+      }
+    },
+    "vernesong/OpenClash": {
+      "exists": true,
+      "fullName": "vernesong/OpenClash",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-14T12:05:01Z",
+      "stars": 28571,
+      "license": "MIT",
+      "description": "A Clash Client For OpenWrt",
+      "homepage": "",
+      "latest": {
+        "tag": "v0.48.002",
+        "publishedAt": "2026-10-12T03:40:07Z",
+        "prerelease": false
+      }
+    },
+    "zzzgydi/clash-verge": {
+      "exists": true,
+      "fullName": "zzzgydi/clash-verge",
+      "renamed": false,
+      "archived": true,
+      "pushedAt": "2023-11-03T08:00:47Z",
+      "stars": 21803,
+      "license": null,
+      "description": "A Clash GUI based on tauri. Supports Windows, macOS and Linux.",
+      "homepage": "",
+      "latest": {
+        "tag": "v1.3.8",
+        "publishedAt": "2023-10-30T17:38:38Z",
+        "prerelease": false
+      }
+    },
+    "Dreamacro/clash": {
+      "exists": false
+    },
+    "Fndroid/clash_for_windows_pkg": {
+      "exists": false
+    },
+    "Kr328/ClashForAndroid": {
+      "exists": false
+    },
+    "yichengchen/clashX": {
+      "exists": false
+    },
+    "tindy2013/subconverter": {
+      "exists": true,
+      "fullName": "tindy2013/subconverter",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-07-09T15:40:27Z",
+      "stars": 17133,
+      "license": "GPL-3.0",
+      "description": "Utility to convert between various subscription format",
+      "homepage": "",
+      "latest": {
+        "tag": "v0.9.0",
+        "publishedAt": "2024-04-08T10:09:55Z",
+        "prerelease": false
+      }
+    },
+    "MetaCubeX/metacubexd": {
+      "exists": true,
+      "fullName": "MetaCubeX/metacubexd",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-15T22:09:29Z",
+      "stars": 4901,
+      "license": "MIT",
+      "description": "Mihomo Dashboard, The Official One, XD",
+      "homepage": "https://metacubex.github.io/metacubexd/",
+      "latest": {
+        "tag": "v1.280.2",
+        "publishedAt": "2026-12-14T11:13:12Z",
+        "prerelease": false
+      }
+    },
+    "Zephyruso/zashboard": {
+      "exists": true,
+      "fullName": "Zephyruso/zashboard",
+      "renamed": false,
+      "archived": true,
+      "pushedAt": "2026-11-27T07:48:04Z",
+      "stars": 3774,
+      "license": "MIT",
+      "description": "",
+      "homepage": "",
+      "latest": {
+        "tag": "v3.30.0",
+        "publishedAt": "2026-10-29T03:22:41Z",
+        "prerelease": false
+      }
+    },
+    "haishanh/yacd": {
+      "exists": true,
+      "fullName": "haishanh/yacd",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2024-02-08T19:21:29Z",
+      "stars": 4827,
+      "license": "MIT",
+      "description": "Yet Another Clash Dashboard",
+      "homepage": "http://yacd.haishan.me",
+      "latest": {
+        "tag": "v0.3.8",
+        "publishedAt": "2022-11-11T14:52:00Z",
+        "prerelease": false
+      }
+    },
+    "Loyalsoldier/clash-rules": {
+      "exists": true,
+      "fullName": "Loyalsoldier/clash-rules",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-15T22:36:30Z",
+      "stars": 29763,
+      "license": "GPL-3.0",
+      "description": "🦄️ 🎃 👻 Clash Premium 规则集(RULE-SET)，兼容 ClashX Pro、Clash for Windows 等基于 Clash Premium 内核的客户端。",
+      "homepage": "",
+      "latest": {
+        "tag": "202612152236",
+        "publishedAt": "2026-12-15T22:36:27Z",
+        "prerelease": false
+      }
+    },
+    "MetaCubeX/meta-rules-dat": {
+      "exists": true,
+      "fullName": "MetaCubeX/meta-rules-dat",
+      "renamed": false,
+      "archived": false,
+      "pushedAt": "2026-12-16T14:15:33Z",
+      "stars": 5887,
+      "license": "GPL-3.0",
+      "description": "rules-dat for mihomo",
+      "homepage": "",
+      "latest": {
+        "tag": "latest",
+        "publishedAt": "2026-12-16T14:14:16Z",
+        "prerelease": false
+      }
+    },
+    "blackmatrix7/ios_rule_script": {
+      "exists": true,
+      "fullName": "blackmatrix7/ios_rule_script",
+      "renamed": false,
+      "archived": true,
+      "pushedAt": "2026-10-27T21:45:44Z",
+      "stars": 28799,
+      "license": "GPL-2.0",
+      "description": "分流规则、重写写规则及脚本。",
+      "homepage": "",
+      "latest": null
+    }
+  }
+}

@@ -1,0 +1,155 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import AffLink from '../../components/AffLink.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { DETAIL_BRANDS, BRAND_META, SUB_ACCESS_LABEL, SITE, abs, isAffiliated, type Brand } from '../../lib/site';
+
+export function getStaticPaths() {
+  return DETAIL_BRANDS.map((b) => ({ params: { slug: b.slug }, props: { b } }));
+}
+const { b } = Astro.props as { b: Brand };
+const url = `/airports/${b.slug}/`;
+const shortName = b.name.replace(/（.*?）/g, '');
+const protoText = b.protocols.join('、');
+const newProtos = b.protocols.filter((p) => ['VLESS', 'Hysteria2', 'TUIC'].includes(p));
+const hasHy2 = b.protocols.includes('Hysteria2');
+const deviceLimited = /限\s*\d|限制|台/.test(b.devices ?? '') && !/^不限/.test(b.devices ?? '');
+const usesNextin = /Nextin/i.test(b.systems ?? '');
+const hasRouter = /路由器|软路由/.test((b.systems ?? '') + (b.devices ?? ''));
+
+const kernelSummary = b.needsMihomo
+  ? `资料记录的协议为 ${protoText}，其中 ${newProtos.join('、')} 只有 mihomo 内核支持`
+  : `资料记录的协议为 ${protoText}，新旧 Clash 内核都能解析`;
+const subSummary =
+  b.subAccessType === 'pending' ? '订阅链接的申请资格有过政策变更，目前待官方确认' : b.subAccessType === 'hidden' ? '订阅链接不在用户中心显示，需要向客服索取' : '订阅链接需要购买套餐后联系客服开通';
+const summary = `${shortName}默认使用官方客户端登录；${subSummary}。${kernelSummary}。`;
+
+const title = `${shortName} Clash 订阅怎么用：获取方式、协议与内核要求`;
+const description = `${shortName}在 Clash 里的使用条件：${subSummary}；协议 ${protoText}，${b.needsMihomo ? '需使用 mihomo 内核的客户端' : '新旧内核均可解析'}；设备数：${b.devices ?? '未收录'}。资料日期 ${BRAND_META.sourceDate}，含推广链接。`;
+const crumbs = [
+  { name: '机场订阅', href: '/airports/' },
+  { name: shortName, href: url },
+];
+const others = DETAIL_BRANDS.filter((x) => x.slug !== b.slug && x.needsMihomo === b.needsMihomo).slice(0, 5);
+const jsonld = [
+  {
+    '@type': 'Article',
+    headline: title,
+    description,
+    inLanguage: 'zh-CN',
+    datePublished: SITE.launched,
+    dateModified: BRAND_META.importedAt,
+    mainEntityOfPage: abs(url),
+    author: { '@type': 'Person', name: SITE.author.name, url: abs('/about/') },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url, logo: { '@type': 'ImageObject', url: abs('/logo-512.png') } },
+    image: abs('/og.png'),
+  },
+];
+---
+<Base title={title} description={description} path={url} ogType="article" crumbs={crumbs} jsonld={jsonld} published={SITE.launched} modified={BRAND_META.importedAt}>
+  <PageHead title={`在 Clash 里用${shortName}：订阅怎么拿、协议与内核要求`} crumbs={crumbs}>
+    <div class="byline"><span>作者：<a href="/about/">{SITE.author.name}</a></span><span>资料原始日期：{BRAND_META.sourceDate}</span><span>含推广链接，已标注</span></div>
+  </PageHead>
+
+  <div class="wrap doc single">
+    <article>
+      <div class="answer"><strong>先说结论</strong><p>{summary}</p></div>
+      <p class="note"><strong>阅读前请注意：</strong>本页字段照搬站长提供的资料（原始日期 {BRAND_META.sourceDate}），本站没有重新核实，也没有对{shortName}做过测速或试用；“内核要求”是根据协议字段推导的。页面中的“前往官网”为推广链接，见 <a href="/disclosure/">推广关系披露</a>。</p>
+
+      {isAffiliated(b.slug) && <p class="note"><strong>关联关系说明：</strong>{shortName}与本站运营方存在关联，本页对{shortName}的介绍不属于第三方独立评测。详见 <a href="/disclosure/">推广关系披露</a>。</p>}
+
+      <section class="panel" aria-label="资料卡">
+        <h2>{shortName} · 与 Clash 相关的资料字段</h2>
+        <dl>
+          <dt>协议</dt><dd>{b.protocolRaw}</dd>
+          <dt>可导入 Clash</dt><dd>{b.clashImport ?? '未收录'}</dd>
+          <dt>第三方客户端</dt><dd>{b.thirdParty ?? '未收录'}</dd>
+          <dt>订阅链接获取</dt><dd>{b.subAccess ?? '未收录'}</dd>
+          <dt>默认使用方式</dt><dd>{b.usage ?? '未收录'}</dd>
+          <dt>设备数</dt><dd>{b.devices ?? '未收录'}</dd>
+          <dt>支持系统</dt><dd>{b.systems ?? '未收录'}</dd>
+          <dt>线路类型</dt><dd>{b.lineType ?? '未收录'}</dd>
+          <dt>节点地区</dt><dd>{b.regions ?? '未收录'}</dd>
+          <dt>倍率</dt><dd>{b.multiplier ?? '未收录'}</dd>
+          <dt>成立时间</dt><dd>{b.founded ?? '未收录'}</dd>
+          <dt>试用</dt><dd>{b.trial ?? '未收录'}</dd>
+        </dl>
+      </section>
+
+      <div class="prose">
+        <h2 id="subscription">订阅链接怎么拿</h2>
+        <p>资料中{shortName}的默认使用方式是“{b.usage ?? '未收录'}”，也就是说不申请订阅也能直接用。想在 Clash 里用，需要另外拿到第三方订阅链接。资料对这一步的记录是：<strong>{b.subAccess}</strong></p>
+        {b.subAccessType === 'pending' && <p>这意味着申请条件不是固定的。购买前请直接向客服确认：你打算买的那个套餐现在能不能申请订阅链接、有没有付费周期或金额门槛。不要按旧教程里的说法下单。</p>}
+        {b.subAccessType === 'hidden' && <p>所以注册后在用户中心找不到“复制订阅”按钮是正常现象，不是账号出了问题。需要联系客服索取；能否提供、提供哪种格式，以客服答复为准。</p>}
+        {b.subAccessType === 'after-purchase' && <p>也就是先购买套餐，再联系客服开通第三方客户端的使用权限。建议在付款前先问一句当前是否仍然如此，以及开通后给的是 Clash 格式还是通用格式的订阅。</p>}
+        {b.reminder && <p>资料中的提醒：{b.reminder}。订阅链接等同于账号凭据，泄露后别人可以直接使用你的流量。</p>}
+
+        <h2 id="kernel">协议与内核：你的客户端读得懂吗</h2>
+        {b.needsMihomo ? (
+          <>
+            <p>资料记录{shortName}的节点协议为 <strong>{b.protocolRaw}</strong>。其中 {newProtos.join('、')} 是原版 Clash 内核不支持的协议，只有 mihomo 内核（原 Clash Meta）能解析。结论很直接：</p>
+            <ul>
+              <li>使用 <a href="/clients/clash-verge-rev/">Clash Verge Rev</a>、<a href="/clients/clash-party/">Clash Party</a>、<a href="/clients/flclash/">FlClash</a>、<a href="/clients/clash-meta-for-android/">Clash Meta for Android</a>、<a href="/clients/clash-mi/">Clash Mi</a> 这类基于 mihomo 内核的客户端。</li>
+              <li>不要用 <a href="/clients/clash-for-windows/">Clash for Windows</a> 等已停更的旧客户端导入，否则会在切换配置时报 <a href="/errors/unsupport-proxy-type/">unsupport proxy type</a>。</li>
+            </ul>
+            {b.reality && <p>资料提到该品牌的 VLESS 配合 TLS / REALITY 使用。REALITY 需要较完整的字段才能连通，如果订阅经过第三方转换，这些字段可能丢失，表现为节点存在但全部超时。能直接拿到 Clash 格式订阅时，不要再做转换，原因见 <a href="/guides/subscription-convert/">订阅转换是什么</a>。</p>}
+            {hasHy2 && <p>协议里还有 Hysteria2，它基于 UDP。部分网络环境会限制或丢弃 UDP 流量，表现为这类节点超时而同一订阅里的其他节点正常，这种情况换用其他协议的节点即可，不一定是服务故障。</p>}
+          </>
+        ) : (
+          <>
+            <p>资料记录{shortName}的节点协议为 <strong>{b.protocolRaw}</strong>。Shadowsocks 是 Clash 各代内核都支持的协议，理论上新旧客户端都能解析这份订阅。</p>
+            <p>但这不代表可以继续用旧客户端：一是 <a href="/clients/clash-for-windows/">Clash for Windows</a> 等旧项目已不再更新；二是如果实际下发的是较新的加密方式，旧内核同样读不懂。稳妥的做法仍然是使用 <a href="/clients/">仍在维护的客户端</a>。</p>
+          </>
+        )}
+
+        <h2 id="devices">设备与平台</h2>
+        <p>资料记录的设备数为“{b.devices ?? '未收录'}”，支持系统为“{b.systems ?? '未收录'}”。{deviceLimited ? '注意这里存在按套餐或流量包限制台数的情况，多设备共用一份订阅前先确认自己的套餐档位。' : '多台设备共用同一份订阅时，通常共用同一份套餐流量，具体以该品牌的规则为准。'}</p>
+        {usesNextin && <p>资料显示其 iOS 端通过 Nextin 客户端使用。如果你想在 iPhone 上用 Clash 系客户端导入订阅，可选项见 <a href="/guides/ios-clash/">iPhone 上怎么用 Clash 订阅</a>，前提同样是先拿到订阅链接。</p>}
+        {hasRouter && <p>资料提到支持路由器。在 OpenWrt 上使用需要订阅链接配合 <a href="/clients/openclash/">OpenClash</a>，属于进阶用法，建议先在电脑端确认订阅可用。</p>}
+
+        <h2 id="import">拿到订阅后的导入步骤</h2>
+        <ol>
+          <li>在客户端的订阅（Profiles）页粘贴完整链接并下载，确认配置出现在列表中且已选中。</li>
+          <li>到代理页确认代理组里出现了节点，做一次延迟测试。</li>
+          <li>打开系统代理；游戏、命令行等不读系统代理的程序需要 <a href="/guides/tun-mode/">TUN 模式</a>。</li>
+          <li>访问一个需要代理的网站验证是否生效。</li>
+        </ol>
+        <p>导入失败看 <a href="/errors/subscription-import-failed/">订阅导入失败</a>；代理组是空的看 <a href="/errors/proxy-group-empty/">代理组空白</a>；延迟全部超时看 <a href="/errors/all-nodes-timeout/">节点全部超时</a>。完整流程见 <a href="/guides/how-to-use-clash/">Clash 怎么用</a>。</p>
+
+        {b.plans.length > 0 && (
+          <>
+            <h2 id="plans">周期套餐记录（原始资料）</h2>
+            <p>以下为资料中的周期套餐原文，记录日期 {BRAND_META.sourceDate}，本站未复核。价格与流量随时可能调整，<strong>以官网结算页显示为准</strong>。</p>
+            <ul>{b.plans.map((p) => <li>{p}</li>)}</ul>
+          </>
+        )}
+      </div>
+
+      {b.affUrl && (
+        <section class="subscribe-box" aria-label="官网">
+          <div>
+            <h2>去{shortName}官网核对最新信息</h2>
+            <p>这是推广链接：通过它注册或购买，本站可能获得佣金。套餐、协议与订阅政策请以官网和客服答复为准。</p>
+          </div>
+          <AffLink href={b.affUrl} label={`前往${shortName}官网`} />
+        </section>
+      )}
+
+      <section class="related" aria-label="其他机场">
+        <h2>{b.needsMihomo ? '同样需要 mihomo 内核的其他机场' : '同样只记录了 Shadowsocks 的其他机场'}</h2>
+        <ul class="linklist">
+          {others.map((o) => <li><a href={`/airports/${o.slug}/`}><span>在 Clash 里用{o.name.replace(/（.*?）/g, '')}</span><small>{SUB_ACCESS_LABEL[o.subAccessType]}</small></a></li>)}
+          <li><a href="/airports/"><span>查看全部 34 家对照表</span><small>对照</small></a></li>
+        </ul>
+        <p class="hint" style="margin-top:14px">有协议记录、可单独查看的品牌（按资料编号，非排名）：{DETAIL_BRANDS.filter((x) => x.slug !== b.slug).map((x, i) => <>{i > 0 && '、'}<a href={`/airports/${x.slug}/`}>{x.name.replace(/（.*?）/g, '')}</a></>)}</p>
+      </section>
+      <AuthorCard />
+    </article>
+  </div>
+</Base>
+
+<style>
+  .subscribe-box :global(.aff) { background: var(--amber); color: #1a1200; padding: 12px 18px; border-radius: 10px; text-decoration: none; }
+  .subscribe-box :global(.aff .tag) { background: rgba(0, 0, 0, 0.12); border: 0; color: #1a1200; }
+</style>

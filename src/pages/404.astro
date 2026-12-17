@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { NAV } from '../lib/site';
+---
+<Base title="页面不存在" description="你访问的页面不存在或已移动。可以从排错库、配置手册、指南、客户端等栏目重新开始。" path="/404/" noindex>
+  <PageHead title="这个页面不存在" sub="地址可能输错了，或者页面已经移动。从下面的栏目重新开始吧。" />
+  <div class="wrap section" style="padding-top:36px">
+    <div class="grid g3">
+      {NAV.map((n) => <a class="card" href={n.href}><h2 style="font-size:18px">{n.label}</h2><p>{n.desc}</p></a>)}
+    </div>
+    <p class="note" style="margin-top:24px">如果你是带着报错来的，直接去 <a href="/errors/">排错库</a> 粘贴报错原文。</p>
+  </div>
+</Base>
